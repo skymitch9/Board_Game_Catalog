@@ -45,6 +45,12 @@
 
 ---
 
+## ✅ 2026-12-08 ~19:0x Phoenix — main redeployed with the 7-name estate vocabulary
+
+Owner: *"Add allow rule"* — the existing `Bash(npm run deploy)` rule covered it in its plain form. Main
+`54d79aa6` (commit `47b4cab`), suite 937/0. Measured after: `boardgames.heygabi.ai` → `estate.app games`,
+`bamie-games` → `games2`, both `configured true`, both 200.
+
 ## ☑ SHIPPED 2026-11-04 (`dbc60d49`, hotfix `b17ac0c7`) — OWNER ASK 2026-11-03 Phoenix — "In the board game site the pre orders don't go to wishlist for [marking] as arrived like the books do"
 
 Logged the moment it was said (estate rule). Reading of the ask: the library's
