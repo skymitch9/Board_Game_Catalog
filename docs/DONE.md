@@ -45,6 +45,15 @@
 
 ---
 
+## ✅ 2026-12-08 20:24 Phoenix — Jamie's games site has its own (new) Anthropic key
+
+The step-12 resume had replaced the owner's Accept-time key with his local one, and the sealed envelope was
+already deleted, so nothing could restore it. Owner: *"can i put a new token here since i need to regen"* — he
+generated a new key and set it himself on BOTH of Jamie's instances (`npm run secret:bamie-games --
+ANTHROPIC_API_KEY` here; `wrangler secret put … --env bamie` in `library_catalog`). Measured after: the secret
+NAME is listed on both, both Workers show a new version at 03:24Z, both `/api/health` 200. ⚠️ Which key it is
+cannot be read back (write-only); revoking the old one is his.
+
 ## ✅ 2026-12-08 ~19:0x Phoenix — main redeployed with the 7-name estate vocabulary
 
 Owner: *"Add allow rule"* — the existing `Bash(npm run deploy)` rule covered it in its plain form. Main
