@@ -52,6 +52,7 @@ repo layout and deploy levers are in
 | `ANTHROPIC_API_KEY` | for research | `/api/barcode/identify` and phase 3 return 503 |
 | `BGG_API_TOKEN` | for BGG | `/api/bgg/*` returns 502; barcode lookups still work, unhydrated |
 | `GAMEUPC_API_KEY` | no | Falls back to GameUPC's public `test` stage + demo key |
+| `DONOR_TOKEN` | no | No sibling-catalog ask before Claude, and this Worker's `/api/donor/*` answers 404. ⚠️ SHARED — same value on both instances ([`second-instance.md`](second-instance.md) § *Details donor*) |
 | `DEV_EMAIL` | local only | No local auth bypass. Ignored unless `ENVIRONMENT=development` |
 
 ```bash

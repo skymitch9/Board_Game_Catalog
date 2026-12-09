@@ -73,6 +73,39 @@ ahead and provision those. I added the claude keys"*). The first real run of
 
 ---
 
+
+### Details donor — each instance asks the other before Claude (BUILT 2026-12-08, NOT LIVE)
+
+> **Last verified: 2026-12-08** — unit tests only (`npm test`), nothing live.
+
+Owner order 2026-12-08: *"make sure like the book libraries if i own a game or
+jamie owns a game it attempts to fill details from the local library first
+before pulling on any apis or worse claude"*. Modelled on `library_catalog`'s
+donor.
+
+| Piece | Where |
+|---|---|
+| Route `GET /api/donor/details?bggId=<n>` → `{matched, details}` | `apps/worker/src/routes/donor.ts`, mounted after the rate limiter and BEFORE `requireAuth` |
+| Gate | header `X-Donor-Token` = secret `DONOR_TOKEN` (`secretEquals`); unset or wrong → 404, same body as no route |
+| Answer | non-blank `FILL_FIELDS` values only (publisher, publisher site, year, players, playing time, description) — never ids, names, copies, owners, plays, ratings |
+| Caller | `askDonor` in `apps/worker/src/lib/details-run.ts`, inside `runDetailsLookup`: 5 s timeout, never throws, values through `fieldsToFill` (gaps only). All gaps answered → run `done`, 0 tokens, *"Filled free from <host>"*, no Claude call |
+| Main → | `DONOR_URL = "https://bamie-games.heygabi.ai"` (top-level `[vars]`) |
+| Jamie's → | `DONOR_URL = "https://boardgames.heygabi.ai"` (`[env.bamie-games.vars]`); the template's new instance also points at main |
+| Secret | `DONOR_TOKEN` — **SHARED**, the same value on both (in `PRODUCTION_SECRETS`, so the provisioner pushes it to a new instance) |
+
+- ⚠️ **NOT LIVE until the owner does both of:** set ONE `DONOR_TOKEN` value on
+  both Workers in one sitting (`npm run secret DONOR_TOKEN`,
+  `npm run secret:bamie-games -- DONOR_TOKEN`), then deploy the pair
+  (`npm run deploy`, `npm run deploy:bamie-games`). No migration.
+- Matching is by BGG id only (`item.bgg_id` is UNIQUE); a row with no BGG id
+  never asks. Donor down / 404 / unmatched → the Claude path exactly as before.
+- ⚠️ Cost of the extra fetch: a sweep row is 12 subrequests (was 11), so
+  `SWEEP_LIMIT` derives 4 → 3 rows per hourly tick (3 × 12 + 3 = 39 of 50).
+- ⚠️ A keyless games instance still self-heals nothing: the hourly sweep
+  skips without `ANTHROPIC_API_KEY`, and the donor is only asked inside a lookup.
+- **NOT verified:** a real Worker-to-Worker fetch between the two custom
+  domains, the secret on either Worker, any deploy.
+
 ## 1. Who creates one, and when
 
 A second games catalog is created by the **owner-run provisioner** when a games
@@ -129,6 +162,7 @@ Values live in `wrangler secret` (production) and `apps/worker/.dev.vars`
 | `ANTHROPIC_API_KEY` | **its own value** | That household's research spend, on their cap. ⚠️ The owner decided v1 provisioning may fall back to HIS key (design §9 Q3) — deliberately, one key at a time, never swept in by a bulk run |
 | `INDEX_PUSH_TOKEN` | **its own value** | The index Worker tells its machine callers apart by the value; a second games instance is a second source |
 | `BGG_API_TOKEN` | shared | The estate's own BoardGameGeek registration |
+| `DONOR_TOKEN` | shared | Each instance is both donor and caller, so one value everywhere (2026-12-08, § *Details donor* above) |
 | `GAMEUPC_API_KEY` | shared | Ditto. ⚠️ Both are quota-shared by consequence; if that ever matters, they become per-instance |
 | `FIREBASE_PROJECT_ID` | 🔴 **shared, never forked** | It is a `[vars]` value, not a secret, and it is the mechanism by which one Google account is one person across the estate |
 

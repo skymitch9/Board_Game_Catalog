@@ -273,6 +273,7 @@ seven back out of the sibling checkout on `--resume`.
 |---|---|---|
 | `ESTATE_APP_TOKEN_GAMES2` | **minted here**, piped to BOTH the new env and the auth Worker under the SAME name | the estate pairs by NAME on both sides and resolves identity by VALUE |
 | `BGG_API_TOKEN`, `GAMEUPC_API_KEY` | pushed, shared | the estate's own registrations |
+| `DONOR_TOKEN` | pushed, shared (2026-12-08) | every games instance is both a details donor and a caller — [`second-instance.md`](second-instance.md) § *Details donor* |
 | `ANTHROPIC_API_KEY` | **special** — the ladder below | design §6.4 |
 | `INDEX_PUSH_TOKEN` | **refused** | the index Worker tells its machine callers apart BY THE VALUE, so a second instance is a second source. The instance ships dark on index push |
 | every `ESTATE_APP_TOKEN_*` | **refused by prefix** | a consumer nobody has thought of yet is refused by default rather than by memory |
