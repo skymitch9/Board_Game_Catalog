@@ -141,6 +141,16 @@ test('🔴 one tick FITS IN ONE INVOCATION — the subrequest budget, not a tast
   assert.ok(SWEEP_LIMIT >= 1, 'a sweep that can never attempt a row is not a sweep');
 });
 
+test('🔴 the per-row cost counts the donor ask (2026-12-08) — 11 + 1', async () => {
+  // `runDetailsLookup` now asks the sibling catalog before Claude: one fetch
+  // per row. A per-row figure that forgot it would let SWEEP_LIMIT stay at 4,
+  // and 4 × 12 + 3 = 51 is one over the ceiling — terminated, silently.
+  // `details-run.test.ts` measures a run against this same number.
+  const { SUBREQUESTS_PER_ITEM, SWEEP_LIMIT } = await import('./details-sweep.js');
+  assert.ok(SUBREQUESTS_PER_ITEM >= 12, `SUBREQUESTS_PER_ITEM is ${SUBREQUESTS_PER_ITEM}`);
+  assert.equal(SWEEP_LIMIT, 3);
+});
+
 test('⚠️ a caller asking for more rows than the budget allows gets the budget, and is told', async () => {
   // The `limit` parameter is a convenience, not an escape hatch. Silently
   // honouring it would reintroduce finding 1 through the back door — and

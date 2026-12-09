@@ -71,6 +71,30 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
 
   /**
+   * The SIBLING games catalog this instance asks for a game's details before
+   * paying Claude for them — e.g. main names `https://bamie-games.heygabi.ai`
+   * and Jamie's names `https://boardgames.heygabi.ai`. A `[vars]` entry, per
+   * wrangler env (envs inherit nothing). Owner order 2026-12-08: fill from the
+   * other household's catalog first, "before pulling on any apis or worse
+   * claude". See `askDonor` in `lib/details-run.ts`.
+   *
+   * Both this and `DONOR_TOKEN` must be set for any ask to happen; either one
+   * missing means no fetch at all and the Claude path exactly as before.
+   */
+  DONOR_URL?: string;
+
+  /**
+   * Shared secret for the donor route (`routes/donor.ts`), sent as
+   * `X-Donor-Token` and checked with `secretEquals`. ⚠️ The SAME value on both
+   * instances — each one is both a caller (with this value) and a donor
+   * (checking against it). Set with `npm run secret DONOR_TOKEN` on main
+   * and `npm run secret:bamie-games -- DONOR_TOKEN` on Jamie's, in one
+   * sitting; never in wrangler.toml. Unset on a Worker = its donor route
+   * answers 404 to everyone and it asks nobody.
+   */
+  DONOR_TOKEN?: string;
+
+  /**
    * GameUPC production key — a free board-game barcode database that answers
    * with BoardGameGeek ids. Request one by emailing gameupc@grettir.org.
    *

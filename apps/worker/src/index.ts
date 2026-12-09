@@ -30,6 +30,7 @@ import { cacheRoutes } from './routes/cache.js';
 import { catalogRoutes } from './routes/catalog.js';
 import { componentRoutes } from './routes/components.js';
 import { coverRoutes } from './routes/covers.js';
+import { donorRoutes } from './routes/donor.js';
 import { editionRoutes } from './routes/editions.js';
 import { exportRoutes } from './routes/export.js';
 import { healthRoutes } from './routes/health.js';
@@ -81,6 +82,14 @@ app.route('/api/health', healthRoutes);
 // answered here; the admin routes themselves mount AFTER the blanket below
 // and stay behind it — and behind the rate limiter above, like everything.
 app.use('/api/admin/*', adminCors());
+
+// ⚠️ Mounted BEFORE requireAuth, deliberately — and after the rate limiter,
+// like everything. The caller is the sibling instance's details lookup, not a
+// person, so it has no Firebase token; behind the blanket every ask would 401
+// and fall through to Claude for ever. X-Donor-Token gated; an unset or wrong
+// token is a 404, indistinguishable from no route, never open and never
+// advertised. Read-only, detail-field values only. See routes/donor.ts.
+app.route('/api/donor', donorRoutes);
 
 // Everything else behind identity. Blanket rather than per-route on purpose: a
 // route added later should inherit the gate rather than escape it.
@@ -138,7 +147,7 @@ app.onError((err, c) => {
 /**
  * G7 — the hourly details sweep, behind the `system` spending switch.
  *
- * 🔴 THE SWEEP IS THE ONLY UNATTENDED BILLER IN THIS REPO — ~6¢/hour while a
+ * 🔴 THE SWEEP IS THE ONLY UNATTENDED BILLER IN THIS REPO — ~4¢/hour while a
  * backlog exists, with no user anywhere in it. A per-person rule cannot reach
  * it, so it resolves through the estate's fourth principal, `system`, and its
  * own door (`lib/billing-gate.ts`'s `fetchSystemDenied`). Switching
@@ -193,9 +202,10 @@ async function sweepIfPolicyAllows(env: Env) {
         would_deny: wouldDeny,
         proceeded,
         // ⚠️ Halved on 2026-09-05 with SWEEP_LIMIT (8 → 4, the subrequest
-        // budget). A soak line that reports the old ceiling would overstate
-        // this cron's spend by 2×, and the soak is read by counting.
-        est_cents: '~6/hr',
+        // budget), and cut again 2026-12-08 (4 → 3: the donor ask made a row
+        // 12 subrequests). A soak line that reports the old ceiling would
+        // overstate this cron's spend, and the soak is read by counting.
+        est_cents: '~4/hr',
       }),
     );
   }

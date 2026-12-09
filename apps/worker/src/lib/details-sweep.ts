@@ -65,16 +65,24 @@ export const SUBREQUEST_CAP = 50;
 
 /**
  * What one row of this sweep costs, counted call by call (2026-08 audit
- * finding 1, re-counted against the code 2026-09-05):
+ * finding 1, re-counted against the code 2026-09-05, and again 2026-12-08 when
+ * the donor ask was added):
  *
  * | Step | Subrequests |
  * |---|---|
  * | `claimDetailsRun` — `closeStaleDetailsRuns`, `activeDetailsRun`, `detailsRunInputs`, `createRun` | 4 |
  * | `runDetailsLookup` — `getItem` | 1 |
+ * | the donor ask — one fetch to `DONOR_URL` (2026-12-08; skipped when unconfigured or no BGG id) | 1 |
  * | the Claude call (one stream; server-side search runs on Anthropic's side) | 1–2 |
- * | `updateItem` — read, write, read back | 3 |
+ * | `updateItem` — read, write, read back — ONCE, donor and Claude values merged | 3 |
  * | `finishRun` | 1 |
- * | **total, worst case** | **11** |
+ * | **total, worst case** | **12** |
+ *
+ * ⚠️ The worst case is the donor answering SOME gaps and Claude being asked
+ * for the rest. A donor that answers every gap skips the Claude call (10); a
+ * row with no BGG id skips the donor (11). The budget is set by the worst
+ * case, so 12. `details-run.ts` writes the merged values in ONE `updateItem`
+ * on every path precisely so the donor costs +1 here and not +4.
  *
  * ⚠️ None of these is batched. `details-run.ts`'s own header budgets **~8** for
  * one run and it is right about the half it counts — it does not count
@@ -82,7 +90,7 @@ export const SUBREQUEST_CAP = 50;
  * the whole per-row cost as the sweep pays it, which is the number that
  * matters when rows share an invocation.
  */
-export const SUBREQUESTS_PER_ITEM = 11;
+export const SUBREQUESTS_PER_ITEM = 12;
 
 /**
  * What the tick spends outside the loop: `listItemsNeedingDetails` (1 D1) and
@@ -94,11 +102,16 @@ export const SUBREQUEST_RESERVE = 3;
 /**
  * Items per tick — **derived, not chosen**.
  *
- * Hourly, so this is also the per-hour ceiling: 4 rows is ~6¢/hour at the very
+ * Hourly, so this is also the per-hour ceiling: 3 rows is ~4¢/hour at the very
  * worst, and only while a backlog exists — the queue empties and the cost goes
  * to zero on its own. It was 8 until 2026-09-05, which was over the subrequest
  * ceiling above (8 × 11 + 3 = 91) and died silently mid-tick once a backlog
- * existed; 4 × 11 + 3 = 47 fits.
+ * existed; 4 × 11 + 3 = 47 fit. On 2026-12-08 the donor ask made a row 12,
+ * and 4 × 12 + 3 = 51 does NOT fit, so it derives to 3 (3 × 12 + 3 = 39).
+ * ⚠️ Do not shave `SUBREQUEST_RESERVE` to win the fourth row back: 4 × 12 + 2
+ * is exactly 50 with no slack, and a miscount there is silent. Throughput fell
+ * 4 → 3 rows an hour; rows the donor answers no longer cost Claude anything,
+ * which is the trade the owner asked for.
  *
  * ⚠️ **Still a constant rather than an env var**, and that is unchanged: *a
  * knob nobody tunes is a knob that hides its value*, and the settled answer to
