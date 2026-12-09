@@ -2453,7 +2453,11 @@ function stop(...lines) {
 
 /** The database_id out of `wrangler d1 create`'s copy-paste snippet. */
 export function parseDatabaseId(out) {
-  const m = out.match(/database_id\s*=\s*"([0-9a-f-]{36})"/i) || out.match(/"uuid"\s*:\s*"([0-9a-f-]{36})"/i);
+  // ⚠️ wrangler 4.123 prints the snippet as JSONC (`"database_id": "…"`), not
+  // TOML — measured on the first real run, 2026-12-08, which created the D1 and
+  // then could not read its id. Accept both, and the `"uuid"` of `d1 list`.
+  const m =
+    out.match(/"?database_id"?\s*[=:]\s*"([0-9a-f-]{36})"/i) || out.match(/"uuid"\s*:\s*"([0-9a-f-]{36})"/i);
   return m ? m[1] : null;
 }
 
