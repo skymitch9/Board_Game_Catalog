@@ -2198,9 +2198,16 @@ async function main() {
   console.log('');
   console.log('  ANTHROPIC_API_KEY — precedence resolved HERE, at provisioning time (§6.4):');
   console.log('    1 the requester\'s sealed key · 2 the owner\'s sealed key · 3 the owner\'s own');
-  const seal = await loadSealLib(platform.dir);
-  let source = 'none';
-  if (seal) {
+  // 🔴 A RESUME NEVER REPLACES A KEY THAT IS ALREADY SET (2026-12-08). The
+  // sealed envelope is DELETED once injected, so a second pass down this ladder
+  // finds nothing and falls to row 3 — measured on the first real resume
+  // (Jamie's #4), which overwrote the owner's Accept-time key with his local one.
+  const keyAlreadySet = resumeMode && !dry && secretNames(names.instance).includes('ANTHROPIC_API_KEY');
+  const seal = keyAlreadySet ? null : await loadSealLib(platform.dir);
+  let source = keyAlreadySet ? 'kept' : 'none';
+  if (keyAlreadySet) {
+    console.log(`  exists already   ANTHROPIC_API_KEY on env ${names.instance} — kept (--resume never replaces a key)`);
+  } else if (seal) {
     console.log(`  sealed-key lib   ${seal.where}`);
     printCmd(cmd('put', { args: ['secret', 'put', 'ANTHROPIC_API_KEY', '--env', names.instance], cwd: WORKER_DIR, stdinSecret: 'ANTHROPIC_API_KEY (sealed)' }));
     try {
@@ -2227,7 +2234,11 @@ async function main() {
     console.log('                   on the books side.');
   }
 
-  if (source === 'reader') {
+  if (source === 'kept') {
+    // The request row's booleans stay exactly as they are.
+    keyFlags.reader_key_set = Number(row.reader_key_set) === 1 ? 1 : 0;
+    keyFlags.owner_key_set = Number(row.owner_key_set) === 1 ? 1 : 0;
+  } else if (source === 'reader') {
     keyFlags.reader_key_set = 1;
     console.log('  ✅ the REQUESTER\'S own key is set. This instance spends THEIR money, on their cap.');
   } else if (source === 'owner') {
