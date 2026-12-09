@@ -47,8 +47,15 @@ status paragraph is the bug, not the fix.
 
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie-games]` (record: [`access/second-instance.md`](access/second-instance.md), top section)
 
-- ☐ `GAMEUPC_API_KEY` is not set on `bamie-games` (absent from local `.dev.vars`), so GameUPC barcode lookups
-  fail there. Set it with `npm run secret:bamie-games -- GAMEUPC_API_KEY` when wanted.
+- ☐ **GameUPC has NO production key on EITHER instance** — measured 2026-12-08 20:4x: `wrangler secret list` on
+  main shows no `GAMEUPC_API_KEY` (names: ANTHROPIC_API_KEY, BGG_API_TOKEN, ESTATE_APP_TOKEN_GAMES,
+  INDEX_PUSH_TOKEN, OWNER_EMAILS), so `gameUpcConfig()` resolves BOTH to GameUPC's public `test` stage with the
+  demo key — barcode scans work against periodically-wiped data on main as well as on Jamie's. Owner asked
+  (verbatim): *"instead of setting the key again can we just expose an internal api to let Jamie use my board
+  game scanner? i dont have that token anymore"* — NOT built: proxying main would proxy the same test stage.
+  The useful order is: request a production key (email gameupc@grettir.org, per `env.ts`), set it on MAIN
+  only, THEN build the donor route (`GET /api/donor/barcode/:code`, bearer `BARCODE_DONOR_TOKEN`, no DB read,
+  `updateUrls` stripped, mirroring library's `DONOR_URL`/`DONOR_TOKEN`) so Jamie's borrows it.
 - ☐ Owner decisions, one at a time, none taken: index federation for `games2`, `READ_ORIGINS`, the `/status`
   CSP probe, and Jamie's own `vis_games2`.
 
