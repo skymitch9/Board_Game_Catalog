@@ -45,6 +45,22 @@
 
 ---
 
+## ✅ 2026-12-08 ~21:0x Phoenix — LIVE: each games catalog asks the other for a game's details before Claude
+
+Owner, verbatim: *"make sure like the book libraries if i own a game or jamie owns a game it attempts to fill
+details from the local library first before pulling on any apis or worse claude"*. Built by an Opus agent
+(`2e439fb`, `ce273d3`, `ca09717`; suite 938 → 968/0; ~222k tokens), reviewed (mount order after the rate limiter
+and before `requireAuth`; no address in the diff), then deployed by the conductor: main `6ed90578`,
+`bamie-games` `dc8a3951`. ONE `DONOR_TOKEN` minted in code and piped over stdin to both Workers (never printed or
+written). MEASURED live right after, one call each way: main + right token + an owned game (BGG 244271) → 200,
+matched, 7 fields; main + unknown id → 200 unmatched; main + wrong token → 404; Jamie's + right token → 200
+unmatched (empty catalog); Jamie's + wrong token → 404.
+⚠️ NOT verified: a real details LOOKUP taking the donor path (needs a game added on one side that the other
+owns, then the sweep or the button); the 5 s timeout on Cloudflare. ⚠️ The hourly sweep is 3 rows/tick now
+(was 4) — a row costs 12 subrequests. The row this closes, verbatim:
+
+| 🔴 **Details donor — BUILT 2026-12-08, NOT LIVE.** Each games instance now asks the OTHER for a game's details (by BGG id) before Claude: `GET /api/donor/details`, `DONOR_URL` var on both instances, record in [`access/second-instance.md`](access/second-instance.md) § *Details donor*. ⚠️ **Still to do, in this order:** (1) mint ONE `DONOR_TOKEN` value and set it on BOTH Workers in one sitting — `npm run secret DONOR_TOKEN` and `npm run secret:bamie-games -- DONOR_TOKEN`; (2) the deploy PAIR, `npm run deploy` and `npm run deploy:bamie-games` (no migration). Until both are done every ask 404s or is never made and the Claude path runs exactly as before. Side effect already in code: the hourly sweep drops from 4 to 3 rows per tick (a row is 12 subrequests now) | 🧑 **owner** — secrets + deploys |
+
 ## ✅ 2026-12-08 20:24 Phoenix — Jamie's games site has its own (new) Anthropic key
 
 The step-12 resume had replaced the owner's Accept-time key with his local one, and the sealed envelope was
