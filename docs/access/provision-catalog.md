@@ -85,8 +85,8 @@ npm run provision:catalog -- --request 7 --resume   # continue after a manual st
 | `--resume` | continue a half-finished provision: existing artifacts are skipped by name, the manual pauses are **verified** instead of announced |
 | `--instance <name>` | override the derived wrangler env name (see the naming rule) |
 | `--covers-base-url <url>` | override the derived covers base (only if the domain was attached by hand) |
-| `--owner-break-glass` | ALSO put the estate owner on `OWNER_EMAILS`. ⚠️ Access-increasing, so it is a flag he types, never a default |
-| `--seed-owner` | **Use this (2026-12-08).** `OWNER_EMAILS` ships EMPTY; step 6b writes the requester as `owner` in an `app_user` row after migrate, before any deploy, and stops if it reads back anything else. No address lands in the public `wrangler.toml`. ⚠️ No break-glass on that instance. Refuses to combine with `--owner-break-glass` |
+| ~~`--owner-break-glass`~~ | ⛔ **RETIRED 2026-12-08** — it wrote the estate owner's address into the public `wrangler.toml`, which he ordered out; the script now refuses it in words |
+| `--seed-owner` | ✅ **THE ONLY MODE since 2026-12-08 (owner decision) — the flag is accepted as a no-op.** `OWNER_EMAILS` ships EMPTY; step 6b writes the requester as `owner` in an `app_user` row after migrate, before any deploy, and stops if it reads back anything else. No address lands in the public `wrangler.toml`. ⚠️ No break-glass on that instance. Refuses to combine with `--owner-break-glass` |
 | `--fixture <file>` | ⚠️ **`--dry` only.** Use a JSON row from a file instead of D1 — how the plan is exercised before a real request exists |
 
 **Exit codes:** `0` done · `1` refused or failed · `2` this row cannot be

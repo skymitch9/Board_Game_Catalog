@@ -1530,7 +1530,9 @@ export function registryInsertSql(names, row = {}, { now = new Date() } = {}) {
   // nullable snapshot from the SSO profile. A row with no owner and shared = 0
   // renders as an unattributed physical shelf, which is honest — far better
   // than inventing a name for the estate's front door.
-  const ownerName = String(row.requester_display_name ?? '').trim();
+  // FIRST NAME ONLY (owner decision 2026-12-08): this row is PUBLIC (index /api/catalogs,
+  // no sign-in), and Jamie's first run published a household member's full name there.
+  const ownerName = String(row.requester_display_name ?? '').trim().split(/\s+/)[0] ?? '';
   const label = String(row.display_name ?? names.displayName ?? names.estateApp).trim();
   const pushSource = names.estateApp === 'games' ? 'game' : names.estateApp;
   return (
@@ -1751,8 +1753,17 @@ async function main() {
   const fixture = flagValue(argv, 'fixture');
   const instanceOverride = flagValue(argv, 'instance');
   const coversFlag = flagValue(argv, 'covers-base-url');
-  const ownerBreakGlass = argv.includes('--owner-break-glass');
-  const seedOwner = argv.includes('--seed-owner');
+  // ⚠️ --seed-owner is the ONLY mode since 2026-12-08 (owner: yes to making it the
+  // default; and "remove me from wrangler.toml"). The flag is still accepted, as a no-op.
+  const seedOwner = true;
+  if (argv.includes('--owner-break-glass')) {
+    console.error(
+      '\n--owner-break-glass is RETIRED (2026-12-08). It wrote the estate owner\'s address into this PUBLIC ' +
+        'wrangler.toml, which the owner ordered out. He reaches a new catalog through the estate directory; ' +
+        'if he needs a role there, seed an app_user row with wrangler d1 execute, as step 6b does.',
+    );
+    process.exit(1);
+  }
 
   if (!Number.isFinite(requestId)) {
     console.error('provision-catalog: --request <id> is required.');
@@ -1836,17 +1847,9 @@ async function main() {
     console.error(`\n${err.message}`);
     process.exit(1);
   }
-  if (seedOwner && ownerBreakGlass) {
-    console.error('\n--seed-owner and --owner-break-glass disagree about OWNER_EMAILS — pick one.');
-    process.exit(1);
-  }
   // --seed-owner: OWNER_EMAILS ships EMPTY and the requester's `owner` role is
   // an app_user row (step 6b), so no address lands in the public wrangler.toml.
-  const ownerEmails = seedOwner
-    ? ''
-    : ownerBreakGlass
-      ? `${names.requesterEmail},nbaslamking@gmail.com`
-      : names.requesterEmail;
+  const ownerEmails = ''; // --seed-owner: always empty; the owner is an app_user row (step 6b)
   const namespaceId = nextRateLimitNamespace(toml);
 
   heading('Derived — nothing here is asked of a person');

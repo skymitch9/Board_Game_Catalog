@@ -1031,7 +1031,7 @@ describe('--dry against an accepted games fixture prints the WHOLE plan', () => 
     // future column added in the wrong slot fails here too.
     assert.match(
       text,
-      /VALUES \('games2', 'games2', 'games', 'The Quarry Game Shelf', 'Example Person', 'physical', 0, 'quarry\.heygabi\.ai', 'quarry\.heygabi\.ai', 'board-game-catalog-quarry', 100, 7,/,
+      /VALUES \('games2', 'games2', 'games', 'The Quarry Game Shelf', 'Example', 'physical', 0, 'quarry\.heygabi\.ai', 'quarry\.heygabi\.ai', 'board-game-catalog-quarry', 100, 7,/,
     );
     assert.match(text, /ON CONFLICT\(id\) DO NOTHING/);
   });
@@ -1080,7 +1080,8 @@ describe('registryInsertSql — the catalog registry row (0020 + 0022)', () => {
   });
 
   it("the OWNER is the requester and the holding is the owner's settled model", () => {
-    assert.match(sql, /'Example Person', 'physical', 0,/);
+    // FIRST NAME ONLY since 2026-12-08 — the registry row is public.
+    assert.match(sql, /'Example', 'physical', 0,/);
   });
 
   it('🔴 ON CONFLICT DO NOTHING — a --resume must never rename a live catalog', () => {
