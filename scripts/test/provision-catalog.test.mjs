@@ -608,7 +608,9 @@ describe('the secret plan', () => {
   const plan = secretPlan();
 
   it('pushes the SHARED games keys and nothing else', () => {
-    assert.deepEqual(plan.push.sort(), ['BGG_API_TOKEN', 'GAMEUPC_API_KEY']);
+    // DONOR_TOKEN joined 2026-12-08: one value on every games instance, so
+    // each can ask the other for a game's details before Claude.
+    assert.deepEqual(plan.push.sort(), ['BGG_API_TOKEN', 'DONOR_TOKEN', 'GAMEUPC_API_KEY']);
   });
 
   it('🔴 ANTHROPIC_API_KEY is never in a bulk payload — it is its own step', () => {
@@ -824,7 +826,8 @@ describe('--dry against an accepted games fixture prints the WHOLE plan', () => 
 
   it('🔴 the games "no key" sentence is used, and the books donor one is only ever NEGATED', () => {
     // §7.6 consequence 2. The mockup's "the free donor sweep still runs" is true
-    // for books and FALSE here: there is no DONOR_URL, no PEERS, no donor route.
+    // for books and FALSE here: no PEERS, and the games donor (2026-12-08) is
+    // asked only inside a lookup while the sweep needs a key.
     // The script quotes that sentence in order to CONTRADICT it, so the test
     // cannot simply forbid the words — it checks that every line carrying them
     // also carries the contradiction. (This assertion caught itself: the naive

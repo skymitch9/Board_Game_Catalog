@@ -118,6 +118,15 @@ COVERS_BASE_URL = "https://gamecovers.heygabi.ai"
 # answered); the token was set the same day.
 INDEX_URL = "https://index.heygabi.ai"
 
+# The SIBLING games catalog asked for a game's details BEFORE Claude (owner
+# order 2026-12-08: "fill details from the local library first before pulling
+# on any apis or worse claude"). Main asks Jamie's; Jamie's asks main. Matched
+# by BGG id only — see apps/worker/src/routes/donor.ts and lib/details-run.ts.
+# Pairs with the DONOR_TOKEN secret, the SAME value on both instances:
+#   npm run secret DONOR_TOKEN   (and npm run secret:bamie-games -- DONOR_TOKEN)
+# Either one unset = no ask, and the Claude path exactly as before.
+DONOR_URL = "https://bamie-games.heygabi.ai"
+
 # The recovery hatch. Any email listed here is forced to `owner` when it signs
 # in, regardless of what its app_user row says.
 #
@@ -334,6 +343,9 @@ COVERS_BASE_URL = "https://gamecovers2.heygabi.ai"
 # (the index tells its machine callers apart BY THE VALUE) and is refused by
 # `secrets:push:bamie-games` — set it one at a time.
 INDEX_URL = "https://index.heygabi.ai"
+# Asks MAIN for a game's details before Claude (2026-12-08). Pairs with the
+# DONOR_TOKEN secret — the SAME value as main's, so each can ask the other.
+DONOR_URL = "https://boardgames.heygabi.ai"
 # The estate owner's break-glass, on every instance: he needs a way back into
 # a catalog he did not create, the same reason it is set on the friend library.
 # ⚠️ EMPTY ON PURPOSE (--seed-owner, owner order 2026-12-08). The requester is
@@ -459,6 +471,10 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 # # (the index tells its machine callers apart BY THE VALUE) and is refused by
 # # `secrets:push:games2` — set it one at a time.
 # INDEX_URL = "https://index.heygabi.ai"
+# # Asks MAIN for a game's details before Claude (2026-12-08). A new games
+# # instance borrows from main by default; DONOR_TOKEN is a SHARED secret the
+# # provisioner pushes with the other shared keys.
+# DONOR_URL = "https://boardgames.heygabi.ai"
 # # The estate owner's break-glass, on every instance: he needs a way back into
 # # a catalog he did not create, the same reason it is set on the friend library.
 # OWNER_EMAILS = ""

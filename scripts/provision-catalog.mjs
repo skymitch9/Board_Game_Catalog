@@ -28,8 +28,8 @@
  * | Repo, wrangler.toml, Worker | `library_catalog` | this one |
  * | Env block source | copied from a LIVE `[env.friend]` | the COMMENTED template at the foot of `apps/worker/wrangler.toml` |
  * | Estate app ids | `library`, `library2`, … | `games`, `games2` (an allowlist in `src/lib/estate-app.ts`) |
- * | Secret set | Google Books, `DONOR_TOKEN`, `PEER_TOKEN` | `BGG_API_TOKEN`, `GAMEUPC_API_KEY` |
- * | Donor / peers | a free donor sweep heals a keyless instance | 🔴 **none exists** — see the key section below |
+ * | Secret set | Google Books, `DONOR_TOKEN`, `PEER_TOKEN` | `BGG_API_TOKEN`, `GAMEUPC_API_KEY`, `DONOR_TOKEN` (2026-12-08) |
+ * | Donor / peers | a free donor sweep heals a keyless instance | a donor asked INSIDE a lookup (2026-12-08, `DONOR_URL` → main); no peers, and 🔴 the hourly sweep still needs a key — see the key section below |
  * | `RATE_LIMITER` | no such binding | one per instance, its own `namespace_id` |
  * | Covers domain | console step, `r2.dev` launch tier | `wrangler r2 bucket domain add` — a real CLI step here |
  *
@@ -121,8 +121,10 @@
  * 🔴 **AND THE GAMES CONSEQUENCE, WHICH IS NOT THE BOOKS ONE (§7.6, item 2).**
  * For a library, "no key from either party" still leaves a **free donor sweep**
  * healing the new instance against the main library. **This repo has no
- * `DONOR_URL`, no `PEERS` and no donor route at all**, so on a games instance
- * *no key means NO AI LOOKUPS AT ALL — nothing self-heals, ever.* The run says
+ * `PEERS`, and its donor (2026-12-08, `routes/donor.ts`) is asked only INSIDE a
+ * details lookup — the hourly sweep that would drive it does not run without
+ * `ANTHROPIC_API_KEY`**, so on a games instance *no key means NO AI LOOKUPS AT
+ * ALL — nothing self-heals, ever.* The run says
  * that in those words rather than reusing the books sentence, and it refuses to
  * finish a real provision with no key rather than shipping a catalog that looks
  * fine and can never fill itself in.
@@ -2269,8 +2271,9 @@ async function main() {
           '',
           '🔴 A GAMES instance with no key has NO AI LOOKUPS AT ALL — nothing self-heals, ever.',
           'This is NOT the books situation: a keyless library still gets a free donor sweep from',
-          'the main library, and this repo has no DONOR_URL, no PEERS and no donor route. The new',
-          'catalog would look finished and could never fill itself in.',
+          'the main library — false on this side: the games donor is asked only inside a lookup,',
+          'and the hourly sweep does not run without a key. The new catalog would look finished',
+          'and could never fill itself in.',
           '',
           'Set the key locally (or attach a sealed one at Accept) and re-run with --resume.',
         );
@@ -2284,8 +2287,8 @@ async function main() {
     } else {
       console.log('  🔴 If NEITHER a sealed key NOR the owner\'s key is available, this run STOPS:');
       console.log('     a games instance with no key has NO AI LOOKUPS AT ALL — nothing self-heals,');
-      console.log('     ever. There is no donor and there are no peers here, so the books sentence');
-      console.log('     ("the free donor sweep still runs") is false on this side.');
+      console.log('     ever. The games donor is asked only inside a lookup and the sweep needs a');
+      console.log('     key, so the books sentence ("the free donor sweep still runs") is false on this side.');
     }
   }
 

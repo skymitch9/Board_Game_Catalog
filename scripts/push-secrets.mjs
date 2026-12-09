@@ -80,8 +80,13 @@ const CONFIG = join(root, 'apps', 'worker', 'wrangler.toml');
  * An allowlist, not a denylist, and deliberately so: a new local-only variable
  * added to .dev.vars should never reach production just because nobody
  * remembered to exclude it.
+ *
+ * `DONOR_TOKEN` (2026-12-08) is SHARED, like the BGG and GameUPC keys: every
+ * games instance is both a donor (checking it) and a caller (sending it), so
+ * the value must be identical everywhere — see `apps/worker/src/routes/donor.ts`.
+ * A new instance gets it through `provision-catalog.mjs`'s shared push.
  */
-export const PRODUCTION_SECRETS = ['ANTHROPIC_API_KEY', 'BGG_API_TOKEN', 'GAMEUPC_API_KEY'];
+export const PRODUCTION_SECRETS = ['ANTHROPIC_API_KEY', 'BGG_API_TOKEN', 'GAMEUPC_API_KEY', 'DONOR_TOKEN'];
 
 /**
  * Keys each instance must hold its OWN value of. A `--env <name>` run refuses
