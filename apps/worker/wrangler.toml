@@ -127,10 +127,12 @@ INDEX_URL = "https://index.heygabi.ai"
 # so that fallback is gone and this is now the only route back to `owner`
 # without hand-editing D1.
 #
-# There are two owners (`nbaslamking@gmail.com` and `asprint200@gmail.com`);
+# There are two owners;
 # only the first is listed, per the owner's instruction. Add the second as a
 # comma-separated value if you want either to be able to self-recover.
-OWNER_EMAILS = "nbaslamking@gmail.com"
+# OWNER_EMAILS is a Worker SECRET since 2026-12-08 — owner order: "remove me from
+# wrangler.toml but leave history alone". Set it with `wrangler secret put OWNER_EMAILS`
+# (apps/worker). Unset = no break-glass; the directory and role tables still decide.
 
 # Estate auth (catalog-platform/docs/info/estate-auth-design.md, adopted per
 # §14.5 — shadow-first).
@@ -459,7 +461,7 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 # INDEX_URL = "https://index.heygabi.ai"
 # # The estate owner's break-glass, on every instance: he needs a way back into
 # # a catalog he did not create, the same reason it is set on the friend library.
-# OWNER_EMAILS = "nbaslamking@gmail.com"
+# OWNER_EMAILS = ""
 # ESTATE_CHECK = "enforce"
 # ESTATE_AUTH_URL = "https://auth.heygabi.ai"
 # # 🔴 ITS OWN identity, never "games". Two envs declaring the same id FAILS

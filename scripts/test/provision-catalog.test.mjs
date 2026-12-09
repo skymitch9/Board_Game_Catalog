@@ -1158,6 +1158,10 @@ describe('the LIVE file — Jamie games2 is provisioned (2026-12-08)', () => {
     assert.match(vars, /^OWNER_EMAILS = ""\s*$/m);
   });
 
+  it('no email address anywhere in the live wrangler.toml (OWNER_EMAILS is a secret, 2026-12-08)', () => {
+    assert.doesNotMatch(LIVE_TOML, /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/);
+  });
+
   it('the snapshot the rest of this file rehearses against has NO provisioned block', () => {
     assert.ok(!parseEnvNames(WRANGLER_TOML).includes('bamie-games'));
     assert.match(WRANGLER_TOML, /TEMPLATE — a SECOND games instance/);
