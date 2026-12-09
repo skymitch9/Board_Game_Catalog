@@ -11,6 +11,9 @@
     "db:migrate:local": "wrangler d1 migrations apply board-game-catalog --local",
     "db:migrate": "wrangler d1 migrations apply board-game-catalog --remote",
     "db:migrate:games2": "wrangler d1 migrations apply board-game-catalog-2nd --remote --env games2",
+    "deploy:bamie-games": "wrangler deploy --env bamie-games",
+    "db:migrate:bamie-games": "wrangler d1 migrations apply board-game-catalog-2nd --remote --env bamie-games",
+    "tail:bamie-games": "wrangler tail --env bamie-games",
     "tail": "wrangler tail",
     "tail:games2": "wrangler tail --env games2",
     "typecheck": "tsc --noEmit"

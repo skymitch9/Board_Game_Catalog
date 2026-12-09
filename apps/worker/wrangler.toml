@@ -243,6 +243,118 @@ FIREBASE_PROJECT_ID = "audiobook-catalog"
 CF_ACCESS_TEAM_DOMAIN = "wispy-snowflake-2801.cloudflareaccess.com"
 CF_ACCESS_AUD = "65e61dbe36fd4482fab983072ad4365d1d4cabe4492e29cfb492b1f67d5f14c6,bd08ade937830541f55725ecf12ae2d02d88c5d647851b6b6a50f1d4239add2b"
 
+# ═════════════════════════════════════════════════════════════════════════════
+# SECOND GAMES INSTANCE — Jamie · https://bamie-games.heygabi.ai
+#
+# Rendered from the template at the foot of this file by
+# scripts/provision-catalog.mjs, from catalog_request #4 in the
+# estate directory D1 `estate_auth`. Runbook: docs/access/provision-catalog.md.
+#
+# ⚠️ NAMING: the HOSTNAME (bamie-games.heygabi.ai) is the only identity-bearing name.
+# The D1 `board-game-catalog-2nd`, the bucket `game-covers-2nd` and the covers host
+# `gamecovers2.heygabi.ai` are ORDINAL and are not cheaply renameable; the env name
+# `bamie-games` is the operator-facing one and follows the subdomain.
+#
+# ⚠️ Wrangler environments inherit NOTHING. Every var below is restated on
+# purpose — a missing line here is a missing value on the Worker, not a
+# fallback to the top-level [vars].
+#
+# Deploy with `DEPLOY_HOLDER=<you> npm run deploy:bamie-games` (never a bare
+# `wrangler deploy --env bamie-games` — the npm script carries instance-guard,
+# check-clean, deploy-guard and deploy-done).
+# ═════════════════════════════════════════════════════════════════════════════
+[env.bamie-games]
+# Pinned so a wrangler default change can never collide it with the main
+# Worker. Wrangler would otherwise name it `board-game-catalog-games2`.
+name = "board-game-catalog-bamie-games"
+
+# ONE built PWA, shipped to both Workers. There is no per-instance frontend
+# build, and `apps/web/dist` is why the deploy lock is shared across instances.
+[env.bamie-games.assets]
+directory = "../web/dist"
+binding = "ASSETS"
+
+# 🔴 ITS OWN namespace_id, NOT "1001". MEASURED 2026-09-05 against
+# https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/:
+# *"Two rate limiting bindings that share the same `namespace_id` — even across
+# different Workers on the same account — share the same rate limit counters
+# for a given key"*, and *"If you do not want to share rate limit state between
+# bindings, use a unique `namespace_id` for each binding."* The key here is the
+# client IP, so a shared id makes two households throttle each other whenever
+# they share an egress IP — and it is one account. Reasoning and quotes:
+# docs/info/instance-model.md.
+# ⚠️ Never change the MAIN instance's "1001": that silently resets every counter.
+[[env.bamie-games.unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 300, period = 60 }
+
+# Its own database. Same migration FILES, applied separately:
+#   npm run db:migrate:bamie-games      (remote only — see below)
+# ⚠️ There is deliberately no local twin. miniflare keeps one local D1 per
+# BINDING name and both instances bind `DB`, so a local second-instance command
+# would read the MAIN local database and report confidently on the wrong
+# catalog. `library_catalog` paid for that lesson: 47 of 369 books on its second
+# instance needed a backfill no sweep could reach.
+[[env.bamie-games.d1_databases]]
+binding = "DB"
+database_name = "board-game-catalog-2nd"
+database_id = "c01fa4de-717a-4ea5-a1d1-db64cddcae79"
+migrations_dir = "../../migrations"
+
+# Its own covers bucket + its own custom domain. ⚠️ `gamecovers.heygabi.ai` is
+# TAKEN — a custom domain belongs to exactly one bucket — so a second instance
+# needs a third covers hostname, with the same 1-year Cache Rule (covers are
+# content-hashed, so a cached copy can never be stale).
+[[env.bamie-games.r2_buckets]]
+binding = "COVERS"
+bucket_name = "game-covers-2nd"
+
+# ⚠️ COPY THE CRON STRINGS CHARACTER FOR CHARACTER. `scheduled()` dispatches on
+# the expression matching a constant (DETAILS_SWEEP_CRON,
+# COMPONENT_REFRESH_CRON); "roughly the same" is a sweep that silently never
+# fires and nothing reports it.
+[env.bamie-games.triggers]
+crons = ["*/30 * * * *", "41 5 * * 1", "7 * * * *"]
+
+[[env.bamie-games.routes]]
+pattern = "bamie-games.heygabi.ai"
+custom_domain = true
+
+# ⚠️ EVERY var restated. Nothing here falls back to the block above.
+[env.bamie-games.vars]
+APP_VERSION = "0.1.0"
+ENVIRONMENT = "production"
+# Both, or neither, with the COVERS binding — its OWN bucket's domain.
+COVERS_BASE_URL = "https://gamecovers2.heygabi.ai"
+# Shared index Worker, same URL; the paired INDEX_PUSH_TOKEN is PER INSTANCE
+# (the index tells its machine callers apart BY THE VALUE) and is refused by
+# `secrets:push:bamie-games` — set it one at a time.
+INDEX_URL = "https://index.heygabi.ai"
+# The estate owner's break-glass, on every instance: he needs a way back into
+# a catalog he did not create, the same reason it is set on the friend library.
+# ⚠️ EMPTY ON PURPOSE (--seed-owner, owner order 2026-12-08). The requester is
+# `owner` through an app_user row the provisioner wrote into this D1 after the
+# migration and BEFORE the first deploy, so nobody could sign in first and take
+# the empty-table owner. This repo is PUBLIC: no address goes in this file.
+OWNER_EMAILS = ""
+ESTATE_CHECK = "enforce"
+ESTATE_AUTH_URL = "https://auth.heygabi.ai"
+# 🔴 ITS OWN identity, never "games". Two envs declaring the same id FAILS
+# `apps/worker/src/lib/estate-app.test.ts` at build time. The paired secret's
+# name follows it: ESTATE_APP_TOKEN_GAMES2, same value on the auth Worker under
+# the identical name, and `CONSUMER_APPS` + a `vis_games2` column added there
+# first (a manual auth-worker step — design §7.6 row 5).
+ESTATE_APP = "games2"
+# Ships "off" like main, and is flipped only on its own evidence.
+BILLING_POLICY = "off"
+# 🔴 SHARED, NEVER FORKED. One Google account is one person across the whole
+# estate; a second Firebase project would make the same human two people. The
+# new hostname must be added to that project's Authorised domains BEFORE anyone
+# signs in on it — an owner console step no CLI can do.
+FIREBASE_PROJECT_ID = "audiobook-catalog"
+
 # ═══════════════════════════════════════════════════════════════════════════
 # TEMPLATE — a SECOND games instance. Nothing below is active.
 # Added 2026-09-05 (request-a-catalog design §8 item 3). ⚠️ THIS REPO HAS ONE
