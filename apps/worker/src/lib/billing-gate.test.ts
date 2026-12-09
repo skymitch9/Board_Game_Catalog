@@ -71,8 +71,10 @@ test('the site is this app’s estate id, and the MAIN instance is still exactly
     'utf8',
   );
   const declared = [...toml.matchAll(/^ESTATE_APP\s*=\s*"([^"]*)"/gm)].map((m) => m[1]);
-  assert.deepEqual(declared, ['games'], 'the live [vars] ESTATE_APP moved — read billing-gate.ts first');
+  // + games2 since 2026-12-08: Jamie's [env.bamie-games]. The MAIN one is still first.
+  assert.deepEqual(declared, ['games', 'games2'], 'the live [vars] ESTATE_APP moved — read billing-gate.ts first');
   assert.equal(billingSite({ ESTATE_APP: declared[0] }), 'games');
+  assert.equal(billingSite({ ESTATE_APP: declared[1] }), 'games2');
 });
 
 test('unset resolves to the main instance — the lift is a NO-OP for `games`', () => {
@@ -355,13 +357,14 @@ test('🔴 wrangler.toml ships BILLING_POLICY = "off", and ESTATE_CHECK is a SEP
     'utf8',
   );
   const billing = [...toml.matchAll(/^BILLING_POLICY\s*=\s*"([^"]*)"/gm)].map((m) => m[1]);
-  assert.deepEqual(billing, ['off']);
+  // One per instance: main + Jamie's [env.bamie-games] (2026-12-08). Both off.
+  assert.deepEqual(billing, ['off', 'off']);
 
   // ⚠️ And the two flags are allowed to differ. This assertion exists so that
   // nobody reads `ESTATE_CHECK = "enforce"` as licence to flip the one above:
   // one answers "is this person still a member", the other "may they spend".
   const estate = [...toml.matchAll(/^ESTATE_CHECK\s*=\s*"([^"]*)"/gm)].map((m) => m[1]);
-  assert.deepEqual(estate, ['enforce'], 'if this changed, read the block above it before touching billing');
+  assert.deepEqual(estate, ['enforce', 'enforce'], 'if this changed, read the block above it before touching billing');
 });
 
 test('⚠️ the wrangler comment block names the value that is actually set', () => {

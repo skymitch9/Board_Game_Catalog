@@ -53,6 +53,7 @@ import {
   nextRateLimitNamespace,
   ownerSeedSql,
   ordinalWord,
+  existingVar,
   parseEnvNames,
   parseEstateAppAllowlist,
   parseEstateApps,
@@ -70,7 +71,24 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const SCRIPT = join(ROOT, 'scripts', 'provision-catalog.mjs');
-const WRANGLER_TOML = readFileSync(join(ROOT, 'apps', 'worker', 'wrangler.toml'), 'utf8');
+/** The live file, as committed — holds Jamie's [env.bamie-games] since 2026-12-08. */
+const LIVE_TOML = readFileSync(join(ROOT, 'apps', 'worker', 'wrangler.toml'), 'utf8');
+/**
+ * What these tests rehearse is "provision the SECOND instance", so they read
+ * the file as it stood before one existed: every rendered provisioned block
+ * (banner "# SECOND GAMES INSTANCE …" up to the commented template) cut out.
+ * Without this the next id is games3, which estate-app.ts deliberately refuses.
+ */
+function withoutProvisionedBlocks(toml) {
+  return toml.replace(
+    /\r?\n# ═+\r?\n# SECOND GAMES INSTANCE[\s\S]*?(?=# ═+\r?\n# TEMPLATE — a SECOND games instance)/g,
+    '\n',
+  );
+}
+const WRANGLER_TOML = withoutProvisionedBlocks(LIVE_TOML);
+const SNAPSHOT_DIR = mkdtempSync(join(tmpdir(), 'bgc-provision-'));
+const SNAPSHOT_TOML = join(SNAPSHOT_DIR, 'wrangler.toml');
+writeFileSync(SNAPSHOT_TOML, WRANGLER_TOML);
 const ESTATE_APP_TS = readFileSync(
   join(ROOT, 'apps', 'worker', 'src', 'lib', 'estate-app.ts'),
   'utf8',
@@ -110,7 +128,7 @@ function run(args, env = {}) {
   const out = spawnSync(process.execPath, [SCRIPT, ...args, '--dry'], {
     cwd: ROOT,
     encoding: 'utf8',
-    env: { ...process.env, ...env },
+    env: { ...process.env, PROVISION_TOML_FOR_DRY: SNAPSHOT_TOML, ...env },
   });
   return { text: `${out.stdout ?? ''}${out.stderr ?? ''}`, code: out.status };
 }
@@ -1129,5 +1147,19 @@ describe('--seed-owner — the requester is owner through a ROW, not a public fi
       ownerSeedSql(" Amber.O'Hara@Example.com ", "Amber O'Hara", '2026-12-08T00:00:00.000Z'),
       "INSERT INTO app_user (email, display_name, role, approved_at) VALUES ('amber.o''hara@example.com', 'Amber O''Hara', 'owner', '2026-12-08T00:00:00.000Z') ON CONFLICT(email) DO NOTHING",
     );
+  });
+});
+
+describe('the LIVE file — Jamie games2 is provisioned (2026-12-08)', () => {
+  it('declares [env.bamie-games] as games2, with OWNER_EMAILS empty (--seed-owner)', () => {
+    assert.ok(parseEnvNames(LIVE_TOML).includes('bamie-games'));
+    assert.ok(parseEstateApps(LIVE_TOML).includes('games2'));
+    const vars = LIVE_TOML.slice(LIVE_TOML.search(/^\[env\.bamie-games\.vars\]\s*$/m));
+    assert.match(vars, /^OWNER_EMAILS = ""\s*$/m);
+  });
+
+  it('the snapshot the rest of this file rehearses against has NO provisioned block', () => {
+    assert.ok(!parseEnvNames(WRANGLER_TOML).includes('bamie-games'));
+    assert.match(WRANGLER_TOML, /TEMPLATE — a SECOND games instance/);
   });
 });

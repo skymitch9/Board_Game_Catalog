@@ -1805,7 +1805,12 @@ async function main() {
 
   /* ── derivation ────────────────────────────────────────────────────────── */
 
-  const toml = readFileSync(WRANGLER_TOML, 'utf8');
+  // ⚠️ TEST SEAM, --dry ONLY: the suite rehearses "provision the second
+  // instance" against a snapshot with the real [env.bamie-games] cut out —
+  // since 2026-12-08 the live file already holds games2, and the next id
+  // (games3) is one this codebase refuses. A real run always reads the real file.
+  const tomlPath = dry && process.env.PROVISION_TOML_FOR_DRY ? process.env.PROVISION_TOML_FOR_DRY : WRANGLER_TOML;
+  const toml = readFileSync(tomlPath, 'utf8');
   const envNames = parseEnvNames(toml);
   const estateApps = parseEstateApps(toml);
   const allowlist = parseEstateAppAllowlist(readFileSync(ESTATE_APP_TS, 'utf8'));

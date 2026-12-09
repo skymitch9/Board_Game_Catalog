@@ -189,12 +189,13 @@ describe('wrangler.toml declares one identity per instance', () => {
     assert.doesNotThrow(() => assertOneIdentityPerInstance(declaredEstateApps(WRANGLER)));
   });
 
-  it('no second instance is declared for real yet', () => {
-    // When one is, this test gets its own env row rather than being deleted.
-    // (That the COMMENTED [env.<instance>] template does not count as a
-    // declaration is asserted in `instance-template.test.ts`, which owns the
-    // template.)
-    assert.equal(declaredEstateApps(WRANGLER).filter((d) => d.env !== 'default').length, 0);
+  it('the second instance is Jamie’s [env.bamie-games], as games2 (2026-12-08)', () => {
+    // It used to read "no second instance is declared for real yet", with the
+    // note that it would get its own env row rather than be deleted — this is
+    // that row. (That the COMMENTED template does not count as a declaration is
+    // asserted in `instance-template.test.ts`, which owns the template.)
+    const others = declaredEstateApps(WRANGLER).filter((d) => d.env !== 'default');
+    assert.deepEqual(others.map((d) => [d.env, d.app]), [['bamie-games', 'games2']]);
   });
 });
 
