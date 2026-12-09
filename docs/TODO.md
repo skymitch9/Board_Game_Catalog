@@ -50,6 +50,9 @@ status paragraph is the bug, not the fix.
 - ☐ 🧑 **Jamie's site runs on the owner's LOCAL Anthropic key, not the one he attached at Accept** — the
   resume for step 12 re-ran step 10 after the envelope was used and deleted (fixed for next time, `792d27d`).
   To restore it, the owner pastes it: `npm run secret:bamie-games -- ANTHROPIC_API_KEY`. Or leave it.
+- ☐ 🧑 **Redeploy MAIN at HEAD** (`DEPLOY_HOLDER=<you> npm run deploy`) so it carries the 7-name estate
+  vocabulary (`games2`, `library3`). Inert today (visibility is cached and logged here, not enforced); refused
+  to the provisioning session as an existing-production deploy.
 - ☐ `GAMEUPC_API_KEY` is not set on `bamie-games` (absent from local `.dev.vars`), so GameUPC barcode lookups
   fail there. Set it with `npm run secret:bamie-games -- GAMEUPC_API_KEY` when wanted.
 - ☐ Owner decisions, one at a time, none taken: index federation for `games2`, `READ_ORIGINS`, the `/status`
