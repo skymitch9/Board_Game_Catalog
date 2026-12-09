@@ -51,6 +51,7 @@ import {
   missingVars,
   nextEstateApp,
   nextRateLimitNamespace,
+  ownerSeedSql,
   ordinalWord,
   parseEnvNames,
   parseEstateAppAllowlist,
@@ -1100,5 +1101,33 @@ describe('runbookSection — the pauses are found by HEADING, not by line offset
 
   it('the two halves reassemble into the whole runbook, losing nothing', () => {
     assert.deepEqual([...first, ...second], manualRunbook(n, { platformDir: '/repos/catalog-platform' }));
+  });
+});
+
+describe('--seed-owner — the requester is owner through a ROW, not a public file (owner order 2026-12-08)', () => {
+  const n = names();
+  const block = renderEnvBlock(WRANGLER_TOML, n, {
+    databaseId: DRY_DATABASE_ID,
+    coversBaseUrl: n.coversBaseUrl,
+    ownerEmails: '',
+    namespaceId: nextRateLimitNamespace(WRANGLER_TOML),
+    seedOwner: true,
+  });
+  const code = block.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+
+  it('ships OWNER_EMAILS EMPTY, and no address on any code line of the block', () => {
+    assert.match(block, /^OWNER_EMAILS = ""$/m);
+    assert.doesNotMatch(code, /@/);
+  });
+
+  it('the block says why the var is empty, so nobody "fixes" it', () => {
+    assert.match(block, /EMPTY ON PURPOSE \(--seed-owner/);
+  });
+
+  it('the seed is one owner row, lower-cased, escaped, and never overwrites a role', () => {
+    assert.equal(
+      ownerSeedSql(" Amber.O'Hara@Example.com ", "Amber O'Hara", '2026-12-08T00:00:00.000Z'),
+      "INSERT INTO app_user (email, display_name, role, approved_at) VALUES ('amber.o''hara@example.com', 'Amber O''Hara', 'owner', '2026-12-08T00:00:00.000Z') ON CONFLICT(email) DO NOTHING",
+    );
   });
 });

@@ -587,7 +587,7 @@ export function templateStart(toml) {
  * estate APP id — and under the naming split those diverge the moment a
  * subdomain is not `games2`.
  */
-export function renderEnvBlock(toml, names, { databaseId, coversBaseUrl, ownerEmails, namespaceId }) {
+export function renderEnvBlock(toml, names, { databaseId, coversBaseUrl, ownerEmails, namespaceId, seedOwner = false }) {
   const start = templateStart(toml);
   if (start === -1) {
     throw new Error(
@@ -652,7 +652,21 @@ export function renderEnvBlock(toml, names, { databaseId, coversBaseUrl, ownerEm
       }
       const hit = out.match(/^(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*=\s*)/);
       const rule = hit ? values[hit[2]] : undefined;
-      if (rule && rule.table === table) return `${hit[1]}${hit[2]}${hit[3]}${rule.value}`;
+      if (rule && rule.table === table) {
+        const set = `${hit[1]}${hit[2]}${hit[3]}${rule.value}`;
+        // --seed-owner (owner order 2026-12-08): the var ships EMPTY and says why,
+        // so nobody "repairs" it back to an address in this public file.
+        if (seedOwner && hit[2] === 'OWNER_EMAILS') {
+          return [
+            '# ⚠️ EMPTY ON PURPOSE (--seed-owner, owner order 2026-12-08). The requester is',
+            '# `owner` through an app_user row the provisioner wrote into this D1 after the',
+            '# migration and BEFORE the first deploy, so nobody could sign in first and take',
+            '# the empty-table owner. This repo is PUBLIC: no address goes in this file.',
+            set,
+          ].join('\n');
+        }
+        return set;
+      }
       return out;
     });
 
@@ -832,6 +846,23 @@ export function insertScripts(scripts, additions, afterKey) {
 }
 
 /** A SQL string literal — doubling the quote is the whole of SQLite's escaping. */
+/**
+ * `--seed-owner` (owner order 2026-12-08, Jamie's catalogs): the requester's
+ * `owner` role as ONE app_user row in the NEW D1, written after migrate and
+ * before any deploy — instead of their address in the public wrangler.toml.
+ * ⚠️ ON CONFLICT DO NOTHING: an existing row keeps its role; the run reads the
+ * role back and stops before deploying if it is not `owner`.
+ * Same shape as library_catalog's ownerSeedSql — both app_user tables carry
+ * (email, display_name, role, approved_at); near-duplicates ON PURPOSE.
+ */
+export function ownerSeedSql(email, displayName, nowIso) {
+  return (
+    'INSERT INTO app_user (email, display_name, role, approved_at) VALUES (' +
+    `${sqlLit(String(email).trim().toLowerCase())}, ${sqlLit(displayName || null)}, 'owner', ${sqlLit(nowIso)}) ` +
+    'ON CONFLICT(email) DO NOTHING'
+  );
+}
+
 export function sqlLit(value) {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'number') {
@@ -1714,6 +1745,7 @@ async function main() {
   const instanceOverride = flagValue(argv, 'instance');
   const coversFlag = flagValue(argv, 'covers-base-url');
   const ownerBreakGlass = argv.includes('--owner-break-glass');
+  const seedOwner = argv.includes('--seed-owner');
 
   if (!Number.isFinite(requestId)) {
     console.error('provision-catalog: --request <id> is required.');
@@ -1792,9 +1824,17 @@ async function main() {
     console.error(`\n${err.message}`);
     process.exit(1);
   }
-  const ownerEmails = ownerBreakGlass
-    ? `${names.requesterEmail},nbaslamking@gmail.com`
-    : names.requesterEmail;
+  if (seedOwner && ownerBreakGlass) {
+    console.error('\n--seed-owner and --owner-break-glass disagree about OWNER_EMAILS — pick one.');
+    process.exit(1);
+  }
+  // --seed-owner: OWNER_EMAILS ships EMPTY and the requester's `owner` role is
+  // an app_user row (step 6b), so no address lands in the public wrangler.toml.
+  const ownerEmails = seedOwner
+    ? ''
+    : ownerBreakGlass
+      ? `${names.requesterEmail},nbaslamking@gmail.com`
+      : names.requesterEmail;
   const namespaceId = nextRateLimitNamespace(toml);
 
   heading('Derived — nothing here is asked of a person');
@@ -1811,7 +1851,7 @@ async function main() {
     ['estate token', names.tokenName],
     ['visibility col', `${names.visColumn}   (auth-worker migration, DEFAULT 0)`],
     ['rate-limit ns', `${namespaceId}   (never "1001" — that is main's, per ACCOUNT)`],
-    ['OWNER_EMAILS', ownerEmails],
+    ['OWNER_EMAILS', seedOwner ? '(empty — the owner is an app_user row, step 6b)' : ownerEmails],
   ]) {
     console.log(`  ${k.padEnd(16)} ${v}`);
   }
@@ -1927,6 +1967,7 @@ async function main() {
       coversBaseUrl: state.coversBaseUrl,
       ownerEmails,
       namespaceId,
+      seedOwner,
     });
   } catch (err) {
     stop(err.message);
@@ -2026,6 +2067,34 @@ async function main() {
   console.log('     INSERT method. `migrations apply --remote` was re-measured working on this');
   console.log('     account on 2026-09-02 (docs/access/deploys.md gotcha 3).');
   if (!dry) npmRun(`db:migrate:${names.instance}`);
+
+  // Step 6b — the requester's owner row (--seed-owner only). BEFORE any deploy:
+  // until the Worker exists nobody can sign in and take the empty-table owner.
+  if (seedOwner) {
+    heading('6b · The requester is OWNER — one app_user row, before any deploy');
+    const workerDir = join(ROOT, 'apps', 'worker');
+    const lit = sqlLit(String(names.requesterEmail).trim().toLowerCase());
+    console.log(`    $ npx wrangler d1 execute ${names.d1Name} --remote --env ${names.instance} --command "<INSERT app_user … 'owner' … ON CONFLICT DO NOTHING>"`);
+    console.log('  (the address goes to wrangler on the command line only — never into a tracked file)');
+    if (!dry) {
+      const base = ['d1', 'execute', names.d1Name, '--remote', '--env', names.instance];
+      runWrangler({ args: [...base, '--command', ownerSeedSql(names.requesterEmail, row.requester_display_name, new Date().toISOString())], cwd: workerDir });
+      const back = runWrangler({
+        args: [...base, '--json', '--command', `SELECT role, (SELECT COUNT(*) FROM app_user) AS n FROM app_user WHERE email = ${lit}`],
+        cwd: workerDir,
+      });
+      const m = /"role":\s*"([a-z]+)"[\s\S]*?"n":\s*(\d+)/.exec(back);
+      if (!m) {
+        console.error('  ✗ the owner row could not be read back — stopping before any deploy.');
+        process.exit(1);
+      }
+      console.log(`  ✅ measured      the requester's role is ${m[1]} (${m[2]} app_user row(s) in the new D1)`);
+      if (m[1] !== 'owner') {
+        console.error(`  ✗ the requester's row exists as ${m[1]}; this run does not overwrite a role. Stopping before any deploy.`);
+        process.exit(1);
+      }
+    }
+  }
 
   // Step 7 — PAUSE #1
   heading('7 · ⏸ PAUSE #1 — Firebase authorised domain   (🔴 MANUAL)');
@@ -2504,13 +2573,18 @@ export function checkAuthWorkerRegistration(names, authWorkerDir, { read = readI
   const estateTs = read(join(authWorkerDir, 'src', 'estate.ts'));
   const registryTs = read(join(authWorkerDir, 'src', 'billing-registry.ts'));
   const migrations = list(join(authWorkerDir, 'migrations'));
+  // A migration may add more than one column (0024 adds vis_games2 AND
+  // vis_library3, 2026-12-08), so the SQL counts as well as the filename.
+  const addsColumn = (f) =>
+    f.includes(names.visColumn) ||
+    new RegExp(`ADD COLUMN\\s+${names.visColumn}\\b`, 'i').test(read(join(authWorkerDir, 'migrations', f)) || '');
   const checks = [
     [new RegExp(`CONSUMER_APPS[^;]*'${names.estateApp}'`, 's').test(envTs), `CONSUMER_APPS contains '${names.estateApp}'  (src/env.ts:4)`],
     [new RegExp(`${names.tokenName}\\??\\s*:`).test(envTs), `Env declares ${names.tokenName}`],
     [new RegExp(`case '${names.estateApp}'`).test(envTs), `appTokenFor() has a case '${names.estateApp}' arm`],
     [new RegExp(`case '${names.estateApp}'`).test(estateTs), `siteForApp() has a case '${names.estateApp}' arm  (src/estate.ts:118)`],
     [new RegExp(`BILLING_SITES[^;]*'${names.estateApp}'`, 's').test(registryTs), `BILLING_SITES contains '${names.estateApp}'  (src/billing-registry.ts:38)`],
-    [migrations.some((f) => f.includes(names.visColumn)), `a migration adding ${names.visColumn} exists`],
+    [migrations.some(addsColumn), `a migration adding ${names.visColumn} exists`],
   ];
   return { ok: checks.every(([ok]) => ok), checks };
 }
