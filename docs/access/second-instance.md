@@ -4,8 +4,10 @@
 > values here, only NAMES and how to obtain them.
 > **Last verified: 2026-09-05.**
 >
-> 🔴 **NO SECOND INSTANCE EXISTS.** This repo has one live catalog,
-> `boardgames.heygabi.ai`. Everything below is the machinery that landed
+> ✅ **SUPERSEDED 2026-12-08 — THE SECOND INSTANCE EXISTS: Jamie's, `[env.bamie-games]`.**
+> The record is the section *"The live second instance"* directly below this
+> header. ~~🔴 **NO SECOND INSTANCE EXISTS.** This repo has one live catalog,
+> `boardgames.heygabi.ai`.~~ Everything below is the machinery that landed
 > 2026-09-05 (`fc17ea3`, `30dc045`, `4db2f2e`) plus the runbook for using it —
 > **none of it has ever been run against a real second instance.**
 >
@@ -25,6 +27,49 @@
 >   `bookbuddy/library_catalog/docs/access/second-instance.md`
 > - Why a second games catalog exists at all →
 >   `catalog-platform/docs/info/request-a-catalog-design.md` §7.6
+
+
+---
+
+## The live second instance — Jamie's (`[env.bamie-games]`, LIVE 2026-12-08)
+
+> **Last verified: 2026-12-08** ~18:4x Phoenix by the provisioning session.
+> No email addresses here — this repo is PUBLIC.
+
+From `catalog_request` **#4**, on the owner's order of 2026-12-08 ~17:40
+(*"i accepted the request for Jamie's board game and physical book library, go
+ahead and provision those. I added the claude keys"*). The first real run of
+`scripts/provision-catalog.mjs`.
+
+| Thing | Value |
+|---|---|
+| Site | <https://bamie-games.heygabi.ai> · `https://board-game-catalog-bamie-games.bgc-worker.workers.dev` |
+| env / Worker | `bamie-games` / `board-game-catalog-bamie-games` |
+| D1 | `board-game-catalog-2nd` (`c01fa4de-717a-4ea5-a1d1-db64cddcae79`) |
+| R2 / covers | `game-covers-2nd` at `https://gamecovers2.heygabi.ai` — ✅ ownership + SSL `active` (measured) |
+| Rate-limit namespace | `1002` |
+| Estate app id | `games2` — `ESTATE_APP_TOKEN_GAMES2`, `vis_games2` (auth `0024`, DEFAULT 0) |
+| Registry | `estate_catalog` id `games2`, push_source `games2`, label "Jamie" |
+
+- ✅ **Jamie is `owner` by an `app_user` row** (id 1) seeded with `--seed-owner`
+  before the first deploy; `OWNER_EMAILS = ""` on purpose (owner order: nobody's
+  address in this public file). ⚠️ **No break-glass** on this instance —
+  recovery is a `wrangler d1 execute` on `board-game-catalog-2nd`.
+- ✅ `/api/health` → `estate.app games2`, `configured true` (measured with a
+  cache-buster). The owner's own visit landed as `guest` — the estate
+  auto-grant, which needs `/seen` to answer, so the paired token works.
+- Secrets (names): `ESTATE_APP_TOKEN_GAMES2` (both sides), `BGG_API_TOKEN`,
+  `ANTHROPIC_API_KEY`. ⚠️ **`GAMEUPC_API_KEY` is NOT set** — it is not in local
+  `.dev.vars`, so barcode lookups through GameUPC will not work here until it is.
+- 🔴 **`ANTHROPIC_API_KEY` is the owner's LOCAL key, not the one he attached at
+  Accept.** The first pass injected the sealed Accept-time key and deleted the
+  envelope; the `--resume` for step 12 re-ran step 10, found no envelope and
+  fell to row 3. Fixed for the future in `792d27d`. To put the attached key back,
+  the owner pastes it himself: `npm run secret:bamie-games -- ANTHROPIC_API_KEY`.
+- Posture: `BILLING_POLICY = "off"`, `ESTATE_CHECK = "enforce"`, no `PEERS`,
+  index push dark (`INDEX_PUSH_TOKEN` unset).
+- Deploy: `DEPLOY_HOLDER=<you> npm run deploy:bamie-games` — `957c231d` first.
+- ⚠️ **NOT verified:** Jamie's own sign-in; any game added or cover uploaded.
 
 ---
 
