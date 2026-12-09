@@ -56,8 +56,7 @@ status paragraph is the bug, not the fix.
   The useful order is: request a production key (email gameupc@grettir.org, per `env.ts`), set it on MAIN
   only, THEN build the donor route (`GET /api/donor/barcode/:code`, bearer `BARCODE_DONOR_TOKEN`, no DB read,
   `updateUrls` stripped, mirroring library's `DONOR_URL`/`DONOR_TOKEN`) so Jamie's borrows it.
-- ☐ Owner decisions, one at a time, none taken: the `/status`
-  CSP probe. (Jamie's own `vis_games2` was switched ON 2026-12-08 ~20:5x — owner: "Yes, switch it on"; estate_user id 28.)
+- ☐ Owner decisions, one at a time, none taken: none (the `/status` CSP probe was done 2026-12-08, heygabi-home 828c617a). (Jamie's own `vis_games2` was switched ON 2026-12-08 ~20:5x — owner: "Yes, switch it on"; estate_user id 28.)
 
 ## ☐ 🧑 What still wants a person — TWO open rows for the owner, and a settled record beside them
 
