@@ -1,5 +1,7 @@
 # Provisioning a new GAMES catalog — `scripts/provision-catalog.mjs`
 
+>
+> ✅ **2026-12-08 — FIRST REAL RUN DONE** (Jamie's catalog; record in `access/second-instance.md`). Every "no real instance has ever been provisioned" line below is history. New flag **`--seed-owner`**: `OWNER_EMAILS` ships EMPTY and the requester's `owner` role is one `app_user` row written after migrate and before any deploy (owner order 2026-12-08 — no address in this public repo). Use it. The run's defects and their fixes are in that record.
 > **Audience:** the owner first (he is the only person who can run it), Claude
 > sessions second.
 > **Status:** TRACKED — no secret values here, names only.
@@ -84,6 +86,7 @@ npm run provision:catalog -- --request 7 --resume   # continue after a manual st
 | `--instance <name>` | override the derived wrangler env name (see the naming rule) |
 | `--covers-base-url <url>` | override the derived covers base (only if the domain was attached by hand) |
 | `--owner-break-glass` | ALSO put the estate owner on `OWNER_EMAILS`. ⚠️ Access-increasing, so it is a flag he types, never a default |
+| `--seed-owner` | **Use this (2026-12-08).** `OWNER_EMAILS` ships EMPTY; step 6b writes the requester as `owner` in an `app_user` row after migrate, before any deploy, and stops if it reads back anything else. No address lands in the public `wrangler.toml`. ⚠️ No break-glass on that instance. Refuses to combine with `--owner-break-glass` |
 | `--fixture <file>` | ⚠️ **`--dry` only.** Use a JSON row from a file instead of D1 — how the plan is exercised before a real request exists |
 
 **Exit codes:** `0` done · `1` refused or failed · `2` this row cannot be
