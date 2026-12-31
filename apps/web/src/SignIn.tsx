@@ -40,26 +40,9 @@ function GoogleMark() {
  * change — a stranger can now ask, where before they could not reach the app to
  * be asked about.
  */
-export function SignIn({ reason }: { reason: 'unauthenticated' | 'misconfigured' }) {
+export function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  if (reason === 'misconfigured') {
-    return (
-      <div className="signin">
-        <h1>Almost there</h1>
-        <p className="signin-lede">
-          The catalog is deployed but doesn&apos;t yet know which Firebase project to trust, so it
-          won&apos;t identify anyone.
-        </p>
-        <p className="note">
-          Set <code>FIREBASE_PROJECT_ID</code> in <code>apps/worker/wrangler.toml</code> and
-          redeploy — <code>docs/SETUP.md</code> step 7. It must match <code>projectId</code> in{' '}
-          <code>apps/web/src/lib/firebase.ts</code>.
-        </p>
-      </div>
-    );
-  }
 
   async function onSignIn() {
     setError(null);
@@ -82,8 +65,8 @@ export function SignIn({ reason }: { reason: 'unauthenticated' | 'misconfigured'
       // owner-only, so a session cannot fix it from here.
       setError(
         code === 'auth/unauthorized-domain'
-          ? `This site (${window.location.hostname}) is not an authorised domain on the Firebase project.`
-          : ((err as Error)?.message ?? 'Sign-in failed.'),
+          ? "Google sign-in isn't set up for this address. Tell the owner."
+          : 'Sign-in failed. Try again.',
       );
       setBusy(false);
     }
@@ -92,13 +75,11 @@ export function SignIn({ reason }: { reason: 'unauthenticated' | 'misconfigured'
   return (
     <div className="signin">
       <h1>Board Game Catalog</h1>
-      <p className="signin-lede">Private collection. Sign in to continue.</p>
       <button className="google-btn" onClick={() => void onSignIn()} type="button" disabled={busy}>
         <GoogleMark />
         <span>{busy ? 'Signing in…' : 'Sign in with Google'}</span>
       </button>
       {error && <p className="error-text">{error}</p>}
-      <p className="note">Signing in puts you in the queue; an owner approves you.</p>
     </div>
   );
 }

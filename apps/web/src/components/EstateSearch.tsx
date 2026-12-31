@@ -117,14 +117,11 @@ const authAdapter: EstateAuthAdapter = {
       }
       if (code === 'auth/unauthorized-domain') {
         return {
-          error:
-            `Sign-in is blocked because ${window.location.hostname} is not an authorised domain ` +
-            'on the shared Firebase project. Owner action (console only): Firebase → project ' +
-            'audiobook-catalog → Authentication → Settings → Authorised domains.',
+          error: "Google sign-in isn't set up for this address. Tell the owner.",
           ownerAction: true,
         };
       }
-      return { error: (err as Error)?.message ?? 'Sign-in failed. Try again.' };
+      return { error: 'Sign-in failed. Try again.' };
     }
   },
 };
@@ -205,8 +202,7 @@ export function EstateSearch() {
         // cannot show. (Scoping to `source="game"` would make it a worse
         // duplicate of the collection search.)
         el.setAttribute('source', 'all');
-        el.setAttribute('hint', 'Checks the audiobooks and the library too, not just this catalog.');
-        el.setAttribute('placeholder-authed', 'Search every shelf — title, author or series…');
+        el.setAttribute('placeholder-authed', 'Search…');
         // ⚠️ Before appendChild, and that ordering is load-bearing — see the
         // constructor note in this file's header.
         el.authAdapter = authAdapter;
@@ -241,10 +237,7 @@ export function EstateSearch() {
       <summary>Search the whole estate</summary>
       <div className="estate-search__body">
         {failed && (
-          <p className="error-text">
-            The estate search box could not be loaded. Its file is generated at build time by{' '}
-            <code>scripts/sync-estate-search.mjs</code>; the collection search above is unaffected.
-          </p>
+          <p className="error-text">Search isn&apos;t available right now.</p>
         )}
         <div ref={hostRef} />
       </div>

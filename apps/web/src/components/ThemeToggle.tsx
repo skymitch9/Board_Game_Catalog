@@ -138,7 +138,6 @@ export function ThemeToggle() {
               ))}
             </div>
           </div>
-          <p className="theme-menu__note muted small">Remembered on this site only.</p>
         </div>
       )}
     </div>

@@ -18,7 +18,7 @@ import { WishlistPage } from './pages/WishlistPage';
 import { CoverHealthBanner } from './components/CoverHealthBanner';
 import { EstateSearch } from './components/EstateSearch';
 import { ThemeToggle } from './components/ThemeToggle';
-import { EmptyState, ErrorBox, Spinner } from './components/ui';
+import { EmptyState, ErrorBox, PoweredByBgg, Spinner } from './components/ui';
 
 // The estate-wide search bar's visibility switch — see the comment at its
 // render site. false = hidden on owner order 2026-08-17 ("might want later");
@@ -98,25 +98,33 @@ function Routes({ me }: { me: MeResponse }) {
 export default function App() {
   const auth = useAuthUser();
 
-  if (auth.state === 'resolving') return <Spinner label="Restoring your session…" />;
-  if (auth.state === 'out') return <SignIn reason="unauthenticated" />;
-  return <SignedInApp />;
+  // The credit sits outside every branch, so no screen can lose it (owner
+  // decision 19, 2026-12-31).
+  return (
+    <>
+      {auth.state === 'resolving' ? (
+        <Spinner />
+      ) : auth.state === 'out' ? (
+        <SignIn />
+      ) : (
+        <SignedInApp />
+      )}
+      <PoweredByBgg />
+    </>
+  );
 }
 
 function SignedInApp() {
   const [me] = useAsync(() => api.me(), []);
-  if (me.state === 'loading') return <Spinner label="Signing in…" />;
+  if (me.state === 'loading') return <Spinner />;
 
   if (me.state === 'error') {
     if (me.error instanceof ApiError && me.error.status === 401) {
-      return <SignIn reason="unauthenticated" />;
-    }
-    if (me.error instanceof ApiError && me.error.status === 500) {
-      return <SignIn reason="misconfigured" />;
+      return <SignIn />;
     }
     return (
       <main>
-        <ErrorBox error={me.error} what="Could not verify who you are" />
+        <ErrorBox error={me.error} what="Could not sign you in" />
       </main>
     );
   }
@@ -127,20 +135,16 @@ function SignedInApp() {
       <main>
         <EmptyState title="Waiting for approval">
           <p className="muted">
-            You&apos;re signed in as <strong>{me.data.email}</strong>, but an owner needs to let you
-            in before you can see the collection.
+            Signed in as <strong>{me.data.email}</strong>. An owner must approve you.
           </p>
           {/* This screen is now reachable by strangers, which it never was
               under Cloudflare Access — Access turned away anyone not already on
               its allowlist, so nobody could get far enough to wait. Somebody
               who lands here having signed in with the wrong Google account
               needs a way back out that isn't clearing site data. */}
-          <p className="muted">
-            <button className="linklike" onClick={() => void signOutNow()} type="button">
-              Sign out
-            </button>{' '}
-            to try a different account.
-          </p>
+          <button className="linklike" onClick={() => void signOutNow()} type="button">
+            Sign out
+          </button>
         </EmptyState>
       </main>
     );
@@ -282,7 +286,7 @@ function SignedInApp() {
       {SHOW_ESTATE_SEARCH && <EstateSearch />}
       {/* Above the page rather than inside one: a dead cover is a fact about
           the catalog, not about whichever screen happens to be open. */}
-      <CoverHealthBanner me={me.data} />
+      <CoverHealthBanner />
       <Routes me={me.data} />
     </main>
   );

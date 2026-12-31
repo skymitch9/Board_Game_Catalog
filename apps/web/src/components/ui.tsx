@@ -37,9 +37,7 @@ export function Badge({
  */
 export function DigitalTag() {
   return (
-    <span className="digital-tag" title="A licence — nothing to hand across the table">
-      digital
-    </span>
+    <span className="digital-tag">digital</span>
   );
 }
 
@@ -220,6 +218,20 @@ export function Pager({
         Next →
       </button>
     </nav>
+  );
+}
+
+/**
+ * The credit BoardGameGeek's API terms ask for (owner decision 19, 2026-12-31).
+ * A text link: no logo file is kept here.
+ */
+export function PoweredByBgg() {
+  return (
+    <footer className="powered-by">
+      <a href="https://boardgamegeek.com" target="_blank" rel="noreferrer noopener">
+        Powered by BGG
+      </a>
+    </footer>
   );
 }
 

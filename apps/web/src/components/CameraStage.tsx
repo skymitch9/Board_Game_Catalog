@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CameraError, cameraPlausible, closeCamera, openRearCamera } from '../lib/camera';
+import {
+  CAMERA_NEEDS_HTTPS,
+  CameraError,
+  cameraPlausible,
+  closeCamera,
+  openRearCamera,
+} from '../lib/camera';
 import { ErrorBox } from './ui';
 
 /**
@@ -19,14 +25,12 @@ export function CameraStage({
   onStart,
   onReady,
   onStop,
-  hint,
   children,
 }: {
   active: boolean;
   onStart: () => void;
   onReady?: (video: HTMLVideoElement) => void;
   onStop?: () => void;
-  hint?: string;
   children?: React.ReactNode;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -86,12 +90,7 @@ export function CameraStage({
     return (
       <div className="camera-stage camera-stage--blocked">
         <p>
-          <strong>The camera needs a secure connection.</strong>
-        </p>
-        <p className="muted">
-          Safari only allows camera access over <code>https</code>. Open the deployed site rather
-          than a local network address — a <code>192.168.x.x</code> address will never prompt for
-          permission, it just fails silently.
+          <strong>{CAMERA_NEEDS_HTTPS}</strong>
         </p>
       </div>
     );
@@ -116,7 +115,6 @@ export function CameraStage({
           <button type="button" className="primary" onClick={onStart}>
             Start camera
           </button>
-          {hint && <p className="muted">{hint}</p>}
         </div>
       )}
 

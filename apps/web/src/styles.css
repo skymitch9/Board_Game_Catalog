@@ -306,10 +306,6 @@ a:hover { text-decoration: underline; }
   background: var(--et-btn-bg); color: var(--et-btn-fg);
   border-color: var(--ink-color);
 }
-.theme-menu__note {
-  margin: 0.6rem 0 0; padding-top: 0.6rem;
-  border-top: 1px solid var(--line);
-}
 
 .who { font-size: 0.85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .role-tag {
@@ -1038,6 +1034,7 @@ textarea { resize: vertical; }
   margin: 0 0 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
+.arrivals h3 { margin: 0.6rem 0 0.4rem; font-size: 1rem; }
 .arrivals-list { list-style: none; margin: 0.5rem 0 0.9rem; padding: 0; }
 .arrival { border-bottom: 1px solid var(--line); }
 .arrival:last-child { border-bottom: none; }
@@ -1408,11 +1405,15 @@ textarea { resize: vertical; }
 .small { font-size: 0.78rem; }
 .person-actions { display: flex; gap: 0.4rem; align-items: center; margin-left: auto; flex-wrap: wrap; }
 
+/* The BoardGameGeek credit at the foot of every page. Quiet: it is owed, not
+   read. */
+.powered-by { padding: 1.5rem 1rem 1.25rem; text-align: center; font-size: 0.75rem; }
+.powered-by a { color: var(--muted); }
+
 /* --- sign-in ------------------------------------------------------------ */
 
 .signin { max-width: 22rem; margin: 0 auto; padding: 5rem 1.25rem 2rem; text-align: center; }
-.signin h1 { font-size: 1.35rem; margin-bottom: 0.5rem; }
-.signin-lede { color: var(--muted); margin: 0 0 1.75rem; }
+.signin h1 { font-size: 1.35rem; margin-bottom: 1.75rem; }
 .google-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.65rem;
   width: 100%; padding: 0.7rem 1rem;
@@ -1497,7 +1498,7 @@ code {
 }
 
 .scan-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-.scan-header h1 { margin: 0; }
+.scan-header h1 { margin: 0 auto 0 0; }
 
 /* auto-fit, not a fixed count: the "Manually" tab is only there for people who
    can write to the catalog, so the row is three wide or four depending on who
@@ -1516,23 +1517,20 @@ code {
 }
 .scan-mode strong { font-family: var(--font-label); font-weight: 400; letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 0.4rem; }
 .scan-mode strong svg { flex: none; }
-.scan-mode span { font-size: 0.75rem; line-height: 1.25; }
 /* The selected tab wears the theme's primary fill and sits in its pressed
    state — retro sinks into the shadow, the others scale. */
 .scan-mode--on {
   background: var(--et-btn-bg); color: var(--et-btn-fg);
   box-shadow: none; transform: var(--et-press);
 }
-.scan-mode--on .muted { color: var(--et-btn-fg); opacity: 0.75; }
 
 /* Adding to: Shelf | Wishlist — where the sweep LANDS (owner ask 2026-09-04).
    Modelled on `.theme-menu__modes`, which is already this app's spelling of
    "pick exactly one of a short list": a heading in the same small-caps as
    `.theme-menu__head`, a row of buttons, the chosen one filled with the
-   theme's primary rather than ringed. Two differences, both because this one
-   is used one-handed at a shelf rather than inside a settings popover:
-   the targets are 44px, and a sentence sits under them saying what the choice
-   means — "wishlist" alone does not tell anyone what will NOT be recorded. */
+   theme's primary rather than ringed. One difference, because this one is used
+   one-handed at a shelf rather than inside a settings popover: the targets are
+   44px. */
 .scan-target { display: flex; flex-direction: column; gap: 0.3rem; }
 .scan-target__label {
   color: var(--muted);
@@ -1551,7 +1549,6 @@ code {
   background: var(--et-btn-bg); color: var(--et-btn-fg);
   border-color: var(--ink-color);
 }
-.scan-target__note { font-size: 0.78rem; line-height: 1.3; }
 
 /*
   The viewfinder gets an ink frame — a panel with a photograph in it — but the
@@ -1661,13 +1658,12 @@ code {
   .scan-modes { gap: 0.35rem; }
   .scan-mode { padding: 0.45rem 0.25rem; text-align: center; align-items: center; }
   .scan-mode strong { font-size: 0.78rem; }
-  .scan-mode span { display: none; }
   /* Lower again than the general phone size: this header shares the viewport
      with a camera that wants every pixel it can get. */
   .scan-header h1 { font-size: 1.35rem; }
 }
 
-.shelf-actions { display: flex; gap: 0.5rem; }
+.shelf-actions { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
 .shelf-actions button { flex: 1; padding: 0.7rem; }
 .shelf-check { width: 24px; height: 24px; flex: none; accent-color: var(--accent); }
 .shelf-outcome { width: 24px; text-align: center; font-weight: 700; flex: none; color: var(--good); }
@@ -1881,7 +1877,6 @@ code {
 .completeness__note {
   flex: 1 1 100%; font-size: 0.78rem; color: var(--muted);
 }
-.completeness__note--block { margin: 0.5rem 0; }
 .completeness__want { flex: none; padding: 0.25rem 0.55rem; font-size: 0.78rem; }
 /* "I have it", beside "+ Wishlist" — and the two must not read as one control
    with two endings. This one is filled rather than outlined, and wears the same
@@ -1937,8 +1932,6 @@ code {
 .wishlist-group__head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The rows sit inside the card, so they need the card's padding back. */
 .wishlist-group .candidate-list { padding: 0 0.6rem 0.6rem; }
-
-.wishlist-legend { margin: 0 0 0.75rem; line-height: 1.35; }
 
 /*
   "On the way" — the wishlist's pre-orders, above the shopping list and shut

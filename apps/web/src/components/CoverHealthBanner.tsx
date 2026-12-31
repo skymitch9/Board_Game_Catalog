@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { MeResponse } from '@bgc/core';
 import { api } from '../api';
 import { useAsync } from '../hooks';
 import { Link } from '../router';
@@ -19,7 +18,7 @@ import { Link } from '../router';
  */
 const DISMISS_KEY = 'bgc.coverBannerDismissed';
 
-export function CoverHealthBanner({ me }: { me: MeResponse }) {
+export function CoverHealthBanner() {
   const [dismissed, setDismissed] = useState(
     () => sessionStorage.getItem(DISMISS_KEY) !== null,
   );
@@ -30,23 +29,13 @@ export function CoverHealthBanner({ me }: { me: MeResponse }) {
   if (dismissed || state.state !== 'ok' || state.data.health.dead.length === 0) return null;
 
   const dead = state.data.health.dead;
-  const canEdit = me.capabilities.includes('editCatalog');
-  // Several items can share one image, so the count of broken cards and the
-  // count of dead links are different numbers. The cards are what you see.
-  const urls = new Set(dead.map((d) => d.url)).size;
 
   return (
     <aside className="notice" role="status">
       <div className="notice__body">
         <strong>
           {dead.length} cover{dead.length === 1 ? '' : 's'} stopped loading
-          {urls < dead.length && ` (${urls} image${urls === 1 ? '' : 's'})`}
         </strong>
-        <span className="muted small">
-          {canEdit
-            ? 'The pictures are hotlinked from BoardGameGeek, Kickstarter and Gamefound — one of them has moved or removed a file. Open a game and use Edit to point it somewhere else.'
-            : 'The pictures are hosted elsewhere and one has moved. An owner can repoint them.'}
-        </span>
         <span className="notice__items">
           {dead.slice(0, 8).map((d) => (
             <Link key={d.itemId} to={`/items/${d.itemId}`}>
