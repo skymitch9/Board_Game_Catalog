@@ -343,7 +343,7 @@ export async function runDetailsLookup(
     if (!item) {
       return await finishRun(env.DB, runId, {
         status: 'error',
-        errorMessage: 'That game was deleted while the lookup was running.',
+        errorMessage: 'Game was deleted.',
       });
     }
 
@@ -388,7 +388,7 @@ export async function runDetailsLookup(
         unwrittenDonorPatch = {};
         await updateItem(env.DB, itemId, donorPatch);
       }
-      const note = fields.note ?? 'That game could not be identified confidently.';
+      const note = fields.note ?? "Couldn't identify it.";
       return await finishRun(env.DB, runId, {
         status: 'done',
         inputTokens: usage.inputTokens,
@@ -423,7 +423,7 @@ export async function runDetailsLookup(
       result: {
         filled: patch,
         detail: fromDonor
-          ? `Part filled free from ${donorHost}; the rest from a paid lookup.`
+          ? `Part filled free from ${donorHost}.`
           : Object.keys(patch).length > 0
             ? null
             : 'Nothing new found.',

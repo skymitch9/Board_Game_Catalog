@@ -97,7 +97,7 @@ export async function createRelation(
   relation: RelationType,
 ): Promise<ItemRelation> {
   if (fromItemId === toItemId) {
-    throw new RelationError('An item cannot relate to itself', 400);
+    throw new RelationError('Pick a different game.', 400);
   }
 
   /*

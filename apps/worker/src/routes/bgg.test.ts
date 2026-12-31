@@ -177,7 +177,7 @@ describe('the request is validated before anything upstream is attempted', () =>
     const res = await call('owner', 'GET', '/api/bgg/search?q=a');
     assert.equal(res.status, 400);
     const body = (await res.json()) as { detail?: { message?: string }[] };
-    assert.match(String(body.detail?.[0]?.message), /at least two characters/);
+    assert.match(String(body.detail?.[0]?.message), /2 letters or more/);
   });
 
   it('a non-numeric BGG id is a 400 in words', async () => {

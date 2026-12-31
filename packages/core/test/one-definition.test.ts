@@ -163,7 +163,7 @@ describe('finding 19 — a stored URL cannot carry a code-execution scheme', () 
     if (!result.success) {
       assert.match(
         result.error.issues.map((i) => i.message).join(' '),
-        /https:\/\/ or http:\/\//,
+        /https:\/\//,
         'and the refusal says what a link must look like',
       );
     }

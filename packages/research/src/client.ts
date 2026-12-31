@@ -81,6 +81,12 @@ export function assertSearchBudgetLeft(
   }
 }
 
+/** One sentence for the person; which of the four it was goes to the log. */
+function unreadable(why: string, status = 502): ResearchError {
+  console.warn(`research: unusable answer: ${why}`);
+  return new ResearchError("Couldn't read it. Try again.", status);
+}
+
 /**
  * Pull the JSON payload out of a structured-outputs response.
  *
@@ -94,26 +100,18 @@ export function parseStructured<T>(message: {
   content: { type: string; text?: string }[];
 }): T {
   if (message.stop_reason === 'refusal') {
-    throw new ResearchError(
-      `Claude declined this request${
-        message.stop_details?.category ? ` (${message.stop_details.category})` : ''
-      }.`,
-      422,
-    );
+    throw unreadable(`refused (${message.stop_details?.category ?? 'no category'})`, 422);
   }
   if (message.stop_reason === 'max_tokens') {
-    throw new ResearchError(
-      'The response was cut off before it finished. Try a narrower request.',
-      502,
-    );
+    throw unreadable('cut off at max_tokens');
   }
 
   const text = message.content.find((b) => b.type === 'text')?.text;
-  if (!text) throw new ResearchError('Claude returned no text to parse.', 502);
+  if (!text) throw unreadable('no text block');
 
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new ResearchError('Claude returned text that was not valid JSON.', 502);
+    throw unreadable('text was not valid JSON');
   }
 }

@@ -146,7 +146,6 @@ describe('the limit is CAPPED, not merely defaulted', () => {
     const body = (await res.json()) as { detail?: string };
     assert.equal(typeof body.detail, 'string');
     assert.match(body.detail ?? '', new RegExp(`\\b1 and ${COVER_BATCH}\\b`), 'names the range');
-    assert.match(body.detail ?? '', /subrequest budget/i, 'says WHY there is a ceiling');
     assert.match(body.detail ?? '', /run it twice/i, 'says how to get what you wanted');
   });
 

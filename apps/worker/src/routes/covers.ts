@@ -38,11 +38,7 @@ const runSchema = z.object({
  * is reading with a debugger open.
  */
 const LIMIT_DETAIL =
-  `A forced cover check probes between 1 and ${COVER_BATCH} URLs. ` +
-  `${COVER_BATCH} is the most one run can pay for — a Worker invocation has a fixed ` +
-  'subrequest budget, and a run that goes over it is cut off part-way with nothing ' +
-  'written down. Ask for a number in that range, or run it twice: the queue is ' +
-  'oldest-checked-first, so a second run continues where the first stopped.';
+  `Pick between 1 and ${COVER_BATCH}. For more, run it twice.`;
 
 export const coverRoutes = new Hono<AppBindings>()
   .use('*', requireCapability('read'))

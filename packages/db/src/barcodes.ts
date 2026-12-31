@@ -56,7 +56,7 @@ export async function linkBarcode(
   if (existing && existing.item.id === params.itemId) return existing;
   if (existing) {
     throw new BarcodeConflict(
-      `That barcode is already linked to "${existing.item.name}".`,
+      `Barcode belongs to "${existing.item.name}".`,
       existing.item.id,
     );
   }

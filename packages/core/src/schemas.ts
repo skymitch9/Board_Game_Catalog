@@ -68,9 +68,9 @@ const safeUrl = (max: number) =>
   z
     .string()
     .trim()
-    .url()
+    .url('Start the link with https://')
     .max(max)
-    .refine(hasSafeScheme, { message: 'a link must start with https:// or http://' })
+    .refine(hasSafeScheme, { message: 'Start the link with https://' })
     .nullable()
     .optional()
     .or(z.literal(''));
@@ -80,7 +80,7 @@ const safeUrl = (max: number) =>
 // ---------------------------------------------------------------------------
 
 const itemFields = z.object({
-  name: z.string().trim().min(1, 'name is required').max(200),
+  name: z.string().trim().min(1, 'Enter a name').max(200),
   kind: itemKindSchema,
   /**
    * BoardGameGeek id, when something already resolved it — a barcode lookup or a
@@ -154,8 +154,7 @@ export const createItemSchema = itemFields.strict().refine(
     (d.parentItemId != null && d.parentItemId > 0) ||
     (d.pendingParentName != null && d.pendingParentName.trim() !== ''),
   {
-    message:
-      'an expansion, accessory, promo or upgrade needs a base game — either pick one, or name the one it is waiting for',
+    message: "Choose which game it's for",
     path: ['parentItemId'],
   },
 );
@@ -177,7 +176,7 @@ export const createItemSchema = itemFields.strict().refine(
 export const updateItemSchema = itemFields
   .partial()
   .strict()
-  .refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' });
+  .refine((d) => Object.keys(d).length > 0, { message: 'Nothing changed' });
 
 export type CreateItemInput = z.infer<typeof createItemSchema>;
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
@@ -236,10 +235,10 @@ export function disposalConflict(
 ): string | null {
   const disposed = status === DISPOSED_STATUS;
   if (disposed && !disposal) {
-    return 'say what happened to it — sold, given away or lost';
+    return 'Choose sold, given away or lost';
   }
   if (!disposed && disposal) {
-    return `a copy that is "${status}" cannot also be recorded as ${disposal.replace('_', ' ')} — clear the reason, or mark it as no longer ours`;
+    return 'Clear the reason, or mark it no longer ours';
   }
   return null;
 }
@@ -278,7 +277,7 @@ export const updateCopySchema = copyFields
     disposalDetails: disposalDetailsSchema.optional(),
   })
   .strict()
-  .refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' });
+  .refine((d) => Object.keys(d).length > 0, { message: 'Nothing changed' });
 
 export type CreateCopyInput = z.infer<typeof createCopySchema>;
 export type UpdateCopyInput = z.infer<typeof updateCopySchema>;

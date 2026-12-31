@@ -118,7 +118,7 @@ describe('the payload is validated before anything is sent', () => {
       const res = await post(appAs('owner'), path, { data: oversized, mediaType: 'image/jpeg' });
       assert.equal(res.status, 413);
       const body = (await res.json()) as { detail?: string };
-      assert.match(body.detail ?? '', /too large\. Downscale before sending/);
+      assert.match(body.detail ?? '', /^Photo too large\. Take a new one\.$/);
     });
   }
 });

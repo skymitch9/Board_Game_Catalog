@@ -97,7 +97,7 @@ describe('finding 7 — editing bgg_id onto a taken id is a 409, not a raw D1 er
         assert.ok(err instanceof ItemError, `expected ItemError, got ${String(err)}`);
         assert.equal(err.status, 409, 'the same status createItem answers a collision with');
         assert.match(err.message, /Catan/, 'names the game, so the person can go and look');
-        assert.match(err.message, /already in the collection/);
+        assert.match(err.message, /already listed/);
         return true;
       },
     );
@@ -165,10 +165,9 @@ describe('finding 8 — a base game cannot be edited INTO another tree', () => {
       (err: unknown) => {
         assert.ok(err instanceof ItemError, `expected ItemError, got ${String(err)}`);
         assert.equal(err.status, 400);
-        // ⚠️ The words have to fit the case. The original message says "say
-        // what it becomes in the same change", which is advice for the OTHER
-        // direction and reads as nonsense to somebody who only changed `kind`.
-        assert.match(err.message, /detach it in the same change/);
+        // ⚠️ The words have to fit the case. "Change its type first" is advice
+        // for the OTHER direction, and nonsense to somebody who just did.
+        assert.match(err.message, /Take it out of its game first/);
         return true;
       },
     );
@@ -201,7 +200,7 @@ describe('finding 8 — a base game cannot be edited INTO another tree', () => {
     assert.equal(updated?.rootGameId, exp.id, 'a base game roots itself, or it disappears');
   });
 
-  it('setting a parent on something that is ALREADY base is still refused, with the original words', async () => {
+  it('setting a parent on something that is ALREADY base is still refused, with its own words', async () => {
     // The direction that always worked. Kept so the fix cannot quietly swap
     // which case gets which sentence.
     const db = d1(migratedDb());
@@ -212,7 +211,7 @@ describe('finding 8 — a base game cannot be edited INTO another tree', () => {
       () => updateItem(db, b.id, { parentItemId: a.id } as never),
       (err: unknown) => {
         assert.ok(err instanceof ItemError);
-        assert.match(err.message, /say what it becomes/);
+        assert.match(err.message, /Change its type first/);
         return true;
       },
     );

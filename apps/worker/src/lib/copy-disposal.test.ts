@@ -57,13 +57,14 @@ describe('disposalConflict — the pairing rule', () => {
     assert.match(message, /lost/);
   });
 
-  it('⚠️ a reason on a copy that is still ours is refused, and NAMES the status', () => {
+  it('⚠️ a reason on a copy that is still ours is refused, and says both ways out', () => {
     for (const status of COPY_STATUSES.filter((s) => s !== DISPOSED_STATUS)) {
       const message = disposalConflict(status, 'given_away');
       assert.ok(message, `${status} + given_away must refuse`);
-      assert.match(message, new RegExp(status), 'the message must say which status');
+      assert.match(message, /Clear the reason/);
+      assert.match(message, /no longer ours/);
       // Underscores are storage, not English.
-      assert.match(message, /given away/);
+      assert.doesNotMatch(message, /_/);
     }
   });
 });

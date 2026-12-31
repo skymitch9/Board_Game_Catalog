@@ -337,7 +337,7 @@ describe('POST /link — the only route here that writes', () => {
     assert.equal(res.status, 409);
     const body = (await res.json()) as { error?: string; detail?: string; itemId?: number };
     assert.equal(body.error, 'conflict');
-    assert.match(body.detail ?? '', /already linked to "Catan"/);
+    assert.match(body.detail ?? '', /belongs to "Catan"/);
     assert.equal(body.itemId, 4, 'the conflicting game is named so the screen can offer it');
   });
 
@@ -393,7 +393,6 @@ describe('POST /link — the only route here that writes', () => {
     const body = (await res.json()) as { error?: string; detail?: string };
     assert.equal(body.error, 'bad_request');
     assert.match(body.detail ?? '', /api\.gameupc\.com/, 'names the host it must be on');
-    assert.match(body.detail ?? '', /will not be sent anything/);
     assert.deepEqual(db._sql, [], 'and the barcode link never happened');
   });
 

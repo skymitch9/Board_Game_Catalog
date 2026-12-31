@@ -56,7 +56,7 @@ const linkSchema = z.object({
     .string()
     .url()
     .refine((u) => isGameUpcUrl(u), {
-      message: `a write-back endpoint must be an https URL on ${GAMEUPC_HOST} — this one is not, and it will not be sent anything. It comes from the lookup that found the game; if you are building this request by hand, leave it out and pass "contribute": true instead`,
+      message: `Bad address. It must be on ${GAMEUPC_HOST}.`,
     })
     .nullable()
     .optional(),
@@ -243,8 +243,8 @@ export const barcodeRoutes = new Hono<AppBindings>()
           {
             error: 'conflict',
             detail: winner
-              ? `That barcode was just linked to "${winner.item.name}".`
-              : 'That barcode is already linked to another game.',
+              ? `Barcode belongs to "${winner.item.name}".`
+              : 'Barcode belongs to another game.',
             itemId: winner?.item.id ?? null,
           },
           409,

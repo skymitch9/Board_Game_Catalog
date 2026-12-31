@@ -65,7 +65,7 @@ export function rateLimit(): MiddlewareHandler<AppBindings> {
     const { success } = await limiter.limit({ key: ip });
     if (!success) {
       return c.json(
-        { error: 'rate_limited', detail: 'Too many requests. Wait a moment and try again.' },
+        { error: 'rate_limited', detail: 'Too fast. Wait a minute.' },
         429,
       );
     }

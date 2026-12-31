@@ -120,7 +120,7 @@ const statusSchema = z.enum([
 
 const uploadSchema = z.object({
   data: z.string().min(64),
-  mediaType: z.string().refine(isPhotoMediaType, 'unsupported image type'),
+  mediaType: z.string().refine(isPhotoMediaType, 'Use a JPG or PNG'),
   mode: z.enum(['shelf', 'single']).default('shelf'),
 });
 
@@ -357,11 +357,11 @@ export const scanJobRoutes = new Hono<AppBindings>()
     if (!job) return c.json({ error: 'not_found' }, 404);
 
     if (job.status === 'done') {
-      return c.json({ error: 'bad_request', detail: 'That job is finished.' }, 400);
+      return c.json({ error: 'bad_request', detail: 'Already finished.' }, 400);
     }
     if (!job.rawTitles) {
       return c.json(
-        { error: 'bad_request', detail: 'Nothing was read from that photo, so there is nothing to look up.' },
+        { error: 'bad_request', detail: 'Nothing readable in that photo.' },
         400,
       );
     }
@@ -390,7 +390,7 @@ export const scanJobRoutes = new Hono<AppBindings>()
     if (!job) return c.json({ error: 'not_found' }, 404);
 
     const updated = await updateScanJobStatus(c.env.DB, id, 'done', {
-      error: job.error ?? 'Stopped before it finished.',
+      error: job.error ?? 'Stopped.',
     });
     return c.json({ job: updated });
   })
@@ -499,7 +499,7 @@ export const scanJobRoutes = new Hono<AppBindings>()
     // the spine said. A corrected name is the whole point — "Wingsapn" will
     // never resolve, and re-asking with the same misread is theatre.
     const query = (c.req.query('q') ?? entry.title).trim();
-    if (!query) return c.json({ error: 'bad_request', detail: 'nothing to look up' }, 400);
+    if (!query) return c.json({ error: 'bad_request', detail: 'Type a name first.' }, 400);
 
     const deps = { gameUpc: gameUpcConfig(c.env), bggToken: c.env.BGG_API_TOKEN };
     let candidates: BarcodeCandidate[] = [];
@@ -583,7 +583,7 @@ export const scanJobRoutes = new Hono<AppBindings>()
     const chosen = entry.candidates?.[parsed.data.candidate];
     if (!chosen) {
       return c.json(
-        { error: 'bad_request', detail: 'That suggestion is no longer on this row.' },
+        { error: 'bad_request', detail: 'Refresh and pick again.' },
         400,
       );
     }
@@ -605,9 +605,8 @@ export const scanJobRoutes = new Hono<AppBindings>()
      * decided about the old one.
      *
      * Two things would otherwise be wrong, and the second is not cosmetic. The
-     * `reason` still read "Nobody has confirmed this code — check it against the
-     * box", directly under a line saying a person had. And the proposed parent
-     * belonged to a different game: accept "Catan: Seafarers" over a top answer
+     * `reason` described the old match, under a name a person had just picked.
+     * And the proposed parent belonged to a different game: accept "Catan: Seafarers" over a top answer
      * of "Catan" and the row must now propose Catan as its parent, not root
      * itself beside it.
      *
@@ -630,7 +629,7 @@ export const scanJobRoutes = new Hono<AppBindings>()
     entry.proposedParentId = classified?.proposedParentId ?? null;
     entry.proposedParentName = classified?.proposedParentName ?? null;
     entry.inferredParentName = classified?.inferredParentName ?? null;
-    entry.reason = classified?.reason ?? null;
+    entry.reason = null;
 
     const updated = await updateScanJobStatus(c.env.DB, id, job.status, {
       enriched: JSON.stringify(titles),
@@ -683,7 +682,7 @@ async function processVision(
     await updateScanJobStatus(env.DB, jobId, 'reading');
 
     if (!env.ANTHROPIC_API_KEY) {
-      await failJob(env, jobId, 'No ANTHROPIC_API_KEY configured');
+      await failJob(env, jobId, 'Photo reading is off. Tell the owner.');
       return;
     }
 
@@ -869,7 +868,7 @@ async function processEnrichment(env: Env, jobId: number): Promise<void> {
   try {
     const job = await getScanJob(env.DB, jobId);
     if (!job || !job.rawTitles) {
-      await failJob(env, jobId, 'No raw titles to enrich');
+      await failJob(env, jobId, 'Nothing readable in that photo.');
       return;
     }
 

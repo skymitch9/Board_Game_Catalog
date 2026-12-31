@@ -1151,7 +1151,7 @@ export async function createItem(
 
   if (input.kind !== 'base' && !orphaned) {
     const parent = await getItem(db, input.parentItemId!);
-    if (!parent) throw new ItemError('parent item does not exist', 400);
+    if (!parent) throw new ItemError('That game was deleted.', 400);
     // Everything inherits the base game at the top of the tree, however deep.
     rootGameId = parent.rootGameId ?? parent.id;
   }
@@ -1166,7 +1166,7 @@ export async function createItem(
       .bind(input.bggId)
       .first<{ id: number; name: string }>();
     if (existing) {
-      throw new ItemError(`"${existing.name}" is already in the collection.`, 409);
+      throw new ItemError(`"${existing.name}" is already listed.`, 409);
     }
   }
 
@@ -1423,7 +1423,7 @@ export async function updateItem(
       .bind(input.bggId, id)
       .first<{ id: number; name: string }>();
     if (clash) {
-      throw new ItemError(`"${clash.name}" is already in the collection.`, 409);
+      throw new ItemError(`"${clash.name}" is already listed.`, 409);
     }
   }
 
@@ -1479,14 +1479,14 @@ export async function updateItem(
   if (kindAfter === 'base' && parentAfter != null) {
     throw new ItemError(
       input.parentItemId != null
-        ? 'a base game sits at the top of its own tree — say what it becomes (expansion, accessory, promo or upgrade) in the same change'
-        : 'a base game sits at the top of its own tree, and this one is filed under another game — detach it in the same change',
+        ? 'Change its type first.'
+        : 'Take it out of its game first.',
       400,
     );
   }
 
   if (input.parentItemId !== undefined) {
-    if (input.parentItemId === id) throw new ItemError('an item cannot be its own parent', 400);
+    if (input.parentItemId === id) throw new ItemError("Can't go inside itself.", 400);
     if (input.parentItemId == null) {
       // Detached: it roots itself, exactly as a base game or a fresh orphan
       // does. Every listing query selects by root, so a null root would make it
@@ -1494,10 +1494,10 @@ export async function updateItem(
       newRoot = id;
     } else {
       const parent = await getItem(db, input.parentItemId);
-      if (!parent) throw new ItemError('parent item does not exist', 400);
+      if (!parent) throw new ItemError('That game was deleted.', 400);
       if (await wouldLoop(db, id, input.parentItemId)) {
         throw new ItemError(
-          `"${parent.name}" is already filed under "${existing.name}" — that would make the tree a loop`,
+          `"${parent.name}" is already inside this one.`,
           400,
         );
       }

@@ -347,7 +347,7 @@ describe('the disposal rule is applied to what the PATCH would LEAVE BEHIND', ()
     const res = await call(appAs('owner'), 'PATCH', '/api/copies/9', { status: 'sold' }, envWith(stubDb({ copyStatus: 'owned', disposal: null })));
     assert.equal(res.status, 400);
     const body = (await res.json()) as { detail?: string };
-    assert.match(String(body.detail), /say what happened to it — sold, given away or lost/);
+    assert.match(String(body.detail), /Choose sold, given away or lost/);
   });
 
   it('🔴 the IDENTICAL body against a row that already says `given_away` is fine', async () => {
@@ -374,7 +374,7 @@ describe('the disposal rule is applied to what the PATCH would LEAVE BEHIND', ()
       envWith(stubDb({ copyStatus: 'sold', disposal: 'sold' })),
     );
     assert.equal(res.status, 400);
-    assert.match(String(((await res.json()) as { detail?: string }).detail), /cannot also be recorded as/);
+    assert.match(String(((await res.json()) as { detail?: string }).detail), /Clear the reason, or mark it no longer ours/);
   });
 
   it('an explicit `{disposal:null}` reads as the instruction it is — "it is ours again"', async () => {

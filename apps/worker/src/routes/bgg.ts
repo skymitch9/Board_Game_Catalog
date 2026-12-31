@@ -20,7 +20,7 @@ import { makeCoverHoster } from '../lib/cover-storage.js';
  */
 
 const searchQuerySchema = z.object({
-  q: z.string().trim().min(2, 'search for at least two characters').max(200),
+  q: z.string().trim().min(2, 'Type 2 letters or more').max(200),
   types: z.string().optional(),
 });
 

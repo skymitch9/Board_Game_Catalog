@@ -43,7 +43,7 @@ import { BILLING_FEATURES, billingRefusal } from '../lib/billing-gate.js';
 const photoSchema = z.object({
   /** Base64, no data: URL prefix — the client strips it before sending. */
   data: z.string().min(64),
-  mediaType: z.string().refine(isPhotoMediaType, 'unsupported image type'),
+  mediaType: z.string().refine(isPhotoMediaType, 'Use a JPG or PNG'),
 });
 
 /** base64 is 4 chars per 3 bytes; check before decoding anything large. */
@@ -81,7 +81,7 @@ function upstream(err: unknown) {
     return {
       body: {
         error: 'rate_limited',
-        detail: 'Rate limited by the Anthropic API. Wait a moment and try again.',
+        detail: 'Too many scans. Wait a minute.',
         retryable: true,
       },
       status: 429,
@@ -107,7 +107,7 @@ export const visionRoutes = new Hono<AppBindings>()
     }
     if (tooLarge(parsed.data.data)) {
       return c.json(
-        { error: 'bad_request', detail: 'That photo is too large. Downscale before sending.' },
+        { error: 'bad_request', detail: 'Photo too large. Take a new one.' },
         413,
       );
     }
@@ -172,7 +172,7 @@ export const visionRoutes = new Hono<AppBindings>()
     }
     if (tooLarge(parsed.data.data)) {
       return c.json(
-        { error: 'bad_request', detail: 'That photo is too large. Downscale before sending.' },
+        { error: 'bad_request', detail: 'Photo too large. Take a new one.' },
         413,
       );
     }

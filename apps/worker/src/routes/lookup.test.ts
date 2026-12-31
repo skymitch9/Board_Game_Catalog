@@ -124,7 +124,7 @@ describe('the query is validated before anything is looked up', () => {
     assert.equal(res.status, 400);
     const body = (await res.json()) as { error?: string; detail?: { message?: string }[] };
     assert.equal(body.error, 'bad_request');
-    assert.match(String(body.detail?.[0]?.message), /at least two characters/);
+    assert.match(String(body.detail?.[0]?.message), /2 letters or more/);
     assert.deepEqual(db._sql, [], 'a query too short to search never reaches the cache');
   });
 

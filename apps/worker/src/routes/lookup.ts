@@ -45,7 +45,7 @@ import { cachedResolveAll, readCachedTitle } from '../lib/resolve-title.js';
  */
 
 const querySchema = z.object({
-  q: z.string().trim().min(2, 'type at least two characters').max(200),
+  q: z.string().trim().min(2, 'Type 2 letters or more').max(200),
 });
 
 export const lookupRoutes = new Hono<AppBindings>()
