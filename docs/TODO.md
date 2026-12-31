@@ -47,26 +47,6 @@ status paragraph is the bug, not the fix.
 ---
 
 
-## Found by the text cut (2026-12-31) — bugs listed, not fixed
-
-Text was the job, so behaviour was left alone. Each was read in the code; the
-ones marked *seen* were also seen in a local preview.
-
-| What is wrong | Where |
-|---|---|
-| Quick add refuses every type except Base game: there is no "which game" field | `components/QuickAdd.tsx` |
-| Scan review: a typed name does nothing until its button is pressed, and Add skips the row silently | `pages/ScanJobsPage.tsx` |
-| "Clear lookups" and "Clear all lookups" do the same thing | `pages/PeoplePage.tsx`, `routes/cache.ts` |
-| The backup file leaves out `item_relation`, `item_alias`, the bundled marks, scan jobs and people. When the first two are in, cut the sentence on Export (decision 20) | `routes/export.ts` |
-| Nothing works out a price for the barcode web search or for photo reading, both paid. No button claims one | `packages/research` |
-| "Photograph the box instead" is offered to contributors, who cannot scan photos | `components/BarcodeQueue.tsx` |
-| A code whose lookup failed is not asked again in the same sitting, though the server allows it | `components/BarcodeQueue.tsx` |
-| A picked photo with nothing readable in it shows no message | `components/ScanPanel.tsx` (`PhotoFallback`) |
-| An empty rating star is drawn as a speech bubble: `.star.empty` picks up the `.empty` card (*seen*) | `components/Ratings.tsx`, `styles.css` |
-| The Barcode tab is cut off at 390 px on Add games (*seen*) | `styles.css` `.scan-mode` |
-| Somebody whose access was removed gets no sign-out button on a fresh load (*seen*) | `App.tsx` |
-| The lookup card on a game page still shows when only optional details are blank (*seen*) | `pages/ItemPage.tsx` |
-
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie-games]` (record: [`access/second-instance.md`](access/second-instance.md), top section)
 
 - ⏸️ **ON HOLD (owner, 2026-12-08 ~22:3x, relayed verbatim by the GABI session: *"hold off on game upc"*)** — no email, no lookup route until he says. ~~☐~~ **GameUPC has NO production key on EITHER instance** — measured 2026-12-08 20:4x: `wrangler secret list` on
@@ -139,6 +119,27 @@ already correct and are untouched.
 | ~~⚠️ Excursion Tiles 1 (117) says **2024**~~ ✅ **it says 2025** | ⚠️ **Corrected 2026-09-05:** measured live — `year_published` for item 117 is **2025**, the value this row argued for. Somebody applied it. ~~Original: "its campaign actually ran **2025-08-06 to 2025-08-27** (543 backers, $24,488), delivering Oct 2025. 2024 has no evidence behind it. **Left alone deliberately** — the owner has settled both these years by hand; it is a one-line `UPDATE item SET year_published = 2025 WHERE id = 117` if they agree"~~ (the campaign facts are kept because they are the evidence for the value that is now stored) |
 
 ---
+
+## Found by the text cut (2026-12-31) — bugs listed, not fixed
+
+Text was the job, so behaviour was left alone. Each was read in the code; the
+ones marked *seen* were also seen in a local preview.
+
+| What is wrong | Where |
+|---|---|
+| Quick add refuses every type except Base game: there is no "which game" field | `components/QuickAdd.tsx` |
+| Scan review: a typed name does nothing until its button is pressed, and Add skips the row silently | `pages/ScanJobsPage.tsx` |
+| "Clear lookups" and "Clear all lookups" do the same thing | `pages/PeoplePage.tsx`, `routes/cache.ts` |
+| The backup file leaves out `item_relation`, `item_alias`, the bundled marks, scan jobs and people. When the first two are in, cut the sentence on Export (decision 20) | `routes/export.ts` |
+| Nothing works out a price for the barcode web search or for photo reading, both paid. No button claims one | `packages/research` |
+| "Photograph the box instead" is offered to contributors, who cannot scan photos | `components/BarcodeQueue.tsx` |
+| A code whose lookup failed is not asked again in the same sitting, though the server allows it | `components/BarcodeQueue.tsx` |
+| A picked photo with nothing readable in it shows no message | `components/ScanPanel.tsx` (`PhotoFallback`) |
+| An empty rating star is drawn as a speech bubble: `.star.empty` picks up the `.empty` card (*seen*) | `components/Ratings.tsx`, `styles.css` |
+| The Barcode tab is cut off at 390 px on Add games (*seen*) | `styles.css` `.scan-mode` |
+| The add-an-expansion form has a tall empty gap at 390 px (*seen*) | `styles.css` `.relation-add__row .picker` |
+| Somebody whose access was removed gets no sign-out button on a fresh load (*seen*) | `App.tsx` |
+| The lookup card on a game page still shows when only optional details are blank (*seen*) | `pages/ItemPage.tsx` |
 
 ## ☑ BUILT + DEPLOYED 2026-09-04 — SCAN TARGET: "Adding to · Shelf | Wishlist" on `/scan`, so a scan can land on the wishlist — ☐ owner review
 
