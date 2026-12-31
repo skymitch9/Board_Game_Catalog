@@ -45,6 +45,14 @@
 
 ---
 
+## ✅ 2026-12-31 15:21 Phoenix — text cut live on both board game sites (moved from TODO)
+
+Owner: "Gut all of it unless it's 100% needed for a weird situation", then "All your picks" to the 22 exceptions.
+
+- **Built** `fa26f76`..`f5624dc`; 993 tests passed, 0 failed, 4 skipped. No migration.
+- **Deployed** both sites in one sitting: main `057e4b8f`, bamie-games `7ee46227` ([`deploys.log`](deploys.log)).
+- The bugs it turned up stay open in [`TODO.md`](TODO.md), section *Found by the text cut*.
+
 ## ✅ 2026-12-08 ~21:0x Phoenix — LIVE: each games catalog asks the other for a game's details before Claude
 
 Owner, verbatim: *"make sure like the book libraries if i own a game or jamie owns a game it attempts to fill
