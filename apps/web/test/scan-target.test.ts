@@ -47,7 +47,6 @@ import {
   isScanTarget,
   loadScanTarget,
   saveScanTarget,
-  targetSentence,
 } from '../src/lib/scan-target.js';
 
 /**
@@ -149,13 +148,13 @@ describe('what the screen says', () => {
     assert.equal(bulkAddLabel('wishlist', 9), 'Add 9 games to wishlist');
   });
 
-  it('says where games will land, in the subject the tab is about', () => {
-    assert.equal(targetSentence('shelf'), 'Scanned games go on your shelf.');
-    assert.match(targetSentence('wishlist'), /^Scanned games go on your wishlist/);
-    assert.match(targetSentence('wishlist', 'Games you add'), /^Games you add go on your wishlist/);
-    // A want is not a copy — the sentence says so, because "wishlist" alone
-    // does not tell somebody what will NOT be recorded.
-    assert.match(targetSentence('wishlist'), /a want, not a copy you own\.$/);
+  it('names where games land on the switch itself', () => {
+    // The sentence that used to sit beside the switch is gone, so these two
+    // words and the button above are all that say where a scan goes.
+    assert.deepEqual(
+      SCAN_TARGETS.map((t) => TARGET_LABEL[t]),
+      ['Shelf', 'Wishlist'],
+    );
   });
 });
 

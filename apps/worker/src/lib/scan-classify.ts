@@ -107,7 +107,7 @@ export function classifyTitles<T extends ClassifiableTitle>(
       proposedParentId: cls?.proposedParentId ?? null,
       proposedParentName: cls?.proposedParentName ?? null,
       inferredParentName: cls?.inferredParentName ?? null,
-      reason: cls?.reason ?? null,
+      reason: null,
     };
   });
 }

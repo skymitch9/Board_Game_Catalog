@@ -38,10 +38,10 @@ interface Row {
 const STATE_LABEL: Record<RowState, string> = {
   pending: 'Looking up…',
   queued: 'Queued',
-  check: 'Queued · check at review',
+  check: 'Check at review',
   owned: 'Already yours',
-  unknown: 'Not in any database',
-  unreachable: 'Lookup unavailable',
+  unknown: 'Unknown',
+  unreachable: 'Lookup down',
   error: 'Failed',
 };
 
@@ -262,15 +262,11 @@ export function BarcodeQueue({
         handle = await fileToImageSource(file);
         const scan = await decodeStill(handle.source);
         if (!scan) {
-          setError(
-            new Error(
-              'No barcode could be read in that picture. Fill more of the frame with the code, straight on, and avoid glare.',
-            ),
-          );
+          setError(new Error('No barcode found. Get closer, avoid glare.'));
           return;
         }
         if (acceptedRef.current.has(scan.code)) {
-          setError(new Error(`${scan.code} is already on this list.`));
+          setError(new Error('Already on the list.'));
           return;
         }
         accept(scan.code);
@@ -290,7 +286,6 @@ export function BarcodeQueue({
     <div className="barcode-queue">
       <CameraStage
         active={active}
-        hint="Point at the barcode and hold still. It keeps scanning — work through the stack without tapping anything."
         onStart={() => {
           setError(null);
           unlock(); // must happen inside the click, or iOS stays silent
@@ -317,10 +312,7 @@ export function BarcodeQueue({
 
       {!active && (
         <label className="scan-fallback">
-          <span className="muted">
-            Camera not working? Photograph one barcode at a time, or pick a picture
-            you already have — nothing taken here is saved to your library.
-          </span>
+          <span className="muted">Use a picture</span>
           <input
             type="file"
             accept="image/*"
@@ -349,7 +341,7 @@ export function BarcodeQueue({
                       <>
                         {' · '}
                         {r.ownedQuantity === 0
-                          ? 'catalogued, none marked owned'
+                          ? 'none owned'
                           : `${r.ownedQuantity} held`}
                       </>
                     )}
@@ -371,12 +363,9 @@ export function BarcodeQueue({
           */}
           {nothingKnown && (
             <p className="scan-note">
-              Some of those are in no free database — they are on the queue under
-              whatever retail title we could find, to be named at review.{' '}
               <button type="button" className="linklike" onClick={onWantPhoto}>
                 Photograph the box instead
-              </button>{' '}
-              if you would rather have the title read off the cover.
+              </button>
             </p>
           )}
 

@@ -26,15 +26,17 @@ import {
   copyStatusFor,
   loadScanTarget,
   saveScanTarget,
-  targetSentence,
   type ScanTarget,
 } from '../lib/scan-target';
+import { minRoleFor } from '../lib/errors';
 import { preloadDecoder, startScanLoop } from '../lib/scanner';
 import { CameraStage } from './CameraStage';
 import { QuickAdd } from './QuickAdd';
 import { KIND_LABEL } from './ItemTree';
 import { Badge, ErrorBox, Spinner } from './ui';
 import { Link, navigate } from '../router';
+
+const UNREADABLE_PHOTO = "Couldn't read it. Get closer, avoid glare.";
 
 /**
  * The scanner: the tabs, the camera loop, the lookups, and the rows they
@@ -268,7 +270,7 @@ export function ScanPanel({
         video,
         onScan: async ({ code }) => {
           stopEverything();
-          setBusy('Looking that barcode up…');
+          setBusy('Looking it up…');
           try {
             setLookup(await api.barcode(code));
           } catch (err) {
@@ -299,15 +301,13 @@ export function ScanPanel({
           const res = await api.identifyPhoto(photo);
           setCandidates(res.candidates);
           if (res.unreadable || res.candidates.length === 0) {
-            setNote(
-              'Could not read that one. Try filling more of the frame with the box, and avoid glare on the title.',
-            );
+            setNote(UNREADABLE_PHOTO);
           }
         } else {
           const res = await api.readShelf(photo);
           setShelf(res.matches);
           if (res.unreadable || res.matches.length === 0) {
-            setNote('No titles were legible. Try getting closer, or straighter on to the spines.');
+            setNote(UNREADABLE_PHOTO);
           }
         }
       } catch (err) {
@@ -340,13 +340,13 @@ export function ScanPanel({
   // --- the slow rung -------------------------------------------------------
 
   const askClaude = useCallback(async (barcode: string) => {
-    setBusy('Searching the web. This usually takes a minute or two…');
+    setBusy('Searching (up to 2 minutes)…');
     setError(null);
     try {
       const res = await api.identifyBarcode(barcode);
       setCandidates(res.candidates);
       if (res.candidates.length === 0) {
-        setNote('Nothing found for that barcode. Try the photo mode instead — it reads the title.');
+        setNote('Not found. Photograph the box instead.');
       }
     } catch (err) {
       setError(err);
@@ -505,7 +505,6 @@ export function ScanPanel({
                 }}
               >
                 <strong>{spec.label}</strong>
-                <span className="muted">{spec.blurb}</span>
               </button>
             );
           })}
@@ -553,18 +552,7 @@ export function ScanPanel({
               </button>
             ))}
           </div>
-          <span className="muted scan-target__note">{targetSentence(target)}</span>
         </div>
-      )}
-
-      {/* ⚠️ Pinned: no switch, but the sentence stays. A door that silently
-          decides where things land is worse than one that offers a choice —
-          somebody scanning a box has to be able to read what it is about to
-          mean, whether or not they can change it. */}
-      {pinTarget && (
-        <p className="muted small scan-target__note">
-          {targetSentence(target, 'Games you add here')}
-        </p>
       )}
 
       {/* The typed path: the same Quick add that used to live on the collection
@@ -574,13 +562,6 @@ export function ScanPanel({
       {!showResults && mode !== 'manual' && (
         <CameraStage
           active={active}
-          hint={
-            mode === 'barcode'
-              ? 'Hold the barcode steady and fill the frame. No flash on iPhone — find good light.'
-              : mode === 'photo'
-                ? 'Fill the frame with the front of the box.'
-                : 'Stand back far enough to get a whole row of spines in frame.'
-          }
           onStart={() => {
             reset();
             preloadDecoder();
@@ -670,6 +651,8 @@ export function ScanPanel({
         <BarcodeResult
           lookup={lookup}
           canResearch={canResearch}
+          canPhoto={me.capabilities.includes('scanPhoto')}
+          canEdit={canEdit}
           busy={busy != null}
           target={target}
           onAskClaude={() => askClaude(lookup.barcode)}
@@ -754,9 +737,7 @@ function PhotoFallback({
   if (mode === 'barcode' || mode === 'manual') return null;
   return (
     <label className="scan-fallback">
-      {/* The "camera not working?" line that lived here is cut (audit item
-          114, 2026-09-07): the same sentence is on `BarcodeQueue`, which is
-          the copy the audit kept. One fact, one home. */}
+      <span className="muted">Use a picture</span>
       <input
         type="file"
         accept="image/*"
@@ -774,6 +755,8 @@ function PhotoFallback({
 function BarcodeResult({
   lookup,
   canResearch,
+  canPhoto,
+  canEdit,
   busy,
   target,
   onAskClaude,
@@ -782,6 +765,8 @@ function BarcodeResult({
 }: {
   lookup: BarcodeLookup;
   canResearch: boolean;
+  canPhoto: boolean;
+  canEdit: boolean;
   busy: boolean;
   /** Where this sweep lands — it names the add button, and it decides two branches below. */
   target: ScanTarget;
@@ -836,7 +821,6 @@ function BarcodeResult({
     <div className="scan-result">
       <p className="muted">
         Barcode <code>{lookup.barcode}</code>
-        {lookup.verified && ' · community-verified match'}
       </p>
 
       {lookup.candidates.length > 0 ? (
@@ -844,13 +828,13 @@ function BarcodeResult({
       ) : (
         <div className="scan-empty">
           <p>
-            Nothing free knew this barcode
+            Unknown barcode.
             {lookup.inferredName ? (
               <>
-                , but it looks like <strong>{lookup.inferredName}</strong>
+                {' '}
+                Maybe <strong>{lookup.inferredName}</strong>.
               </>
             ) : null}
-            .
           </p>
           {/*
             ⚠️ The paid rung is NOT offered over a want, and the reason is
@@ -862,37 +846,25 @@ function BarcodeResult({
             That argument is about the TARGET, not about which door you came
             through, which is why it is written against `target` and applies to
             `/scan` with the switch on Wishlist as well.
+
+            No price on the button: nothing in the code computes one for this
+            search, and a figure nobody worked out is worse than none.
           */}
-          {target === 'wishlist' ? (
-            <p className="muted">
-              Try photographing the box instead — it reads the title off the cover.
-            </p>
-          ) : canResearch ? (
-            <>
-              <button type="button" onClick={onAskClaude}>
-                Search the web for it
-              </button>
-              <p className="muted">
-                Takes a minute or two and costs about a penny. Photographing the box is usually
-                faster.
-              </p>
-            </>
+          {target !== 'wishlist' && canResearch ? (
+            <button type="button" onClick={onAskClaude}>
+              Search the web
+            </button>
           ) : (
-            <p className="muted">Ask an owner to look this one up.</p>
+            <p className="muted">
+              {canPhoto
+                ? 'Photograph the box instead.'
+                : canEdit
+                  ? 'Type the name instead.'
+                  : `Ask a ${minRoleFor('runResearch')}.`}
+            </p>
           )}
         </div>
       )}
-
-      <details className="scan-trace">
-        <summary>Where we looked</summary>
-        <ul>
-          {lookup.trace.map((t, i) => (
-            <li key={i}>
-              <code>{t.source}</code> — {t.outcome}
-            </li>
-          ))}
-        </ul>
-      </details>
     </div>
   );
 }
@@ -920,11 +892,8 @@ function CandidateList({
               {[c.publisher, c.yearPublished, c.editionName].filter(Boolean).join(' · ')}
             </span>
             <span className="candidate__meta">
-              <Badge tone={c.confidence === 'high' ? 'owned' : c.confidence === 'low' ? 'wanted' : 'neutral'}>
-                {c.confidence}
-              </Badge>
-              <span className="muted">{c.source}</span>
-              {c.kind !== 'base' && <Badge tone="kind">{c.kind}</Badge>}
+              {c.confidence === 'low' && <Badge tone="wanted">Check this</Badge>}
+              {c.kind !== 'base' && <Badge tone="kind">{KIND_LABEL[c.kind]}</Badge>}
             </span>
             {c.note && <span className="muted candidate__note">{c.note}</span>}
           </div>
@@ -1126,16 +1095,13 @@ function ShelfResult({
       })),
   ];
 
-  if (!classified) return <Spinner label="Classifying..." />;
+  if (!classified) return <Spinner />;
 
   return (
     <div className="scan-result">
       <p className="muted">
-        Read {matches.length} title{matches.length === 1 ? '' : 's'}
-        {owned.length > 0 && ` \u00b7 ${owned.length} already yours`}
-        {/* "9 added" / "9 added to wishlist": the tally is a settled row too,
-            and the sweep it summarises may not have gone on the shelf. */}
-        {addedCount > 0 && ` \u00b7 ${addedCount} ${addedLabel(target).toLowerCase()}`}
+        {matches.length} read
+        {owned.length > 0 && `, ${owned.length} already yours`}
       </p>
 
       {fresh.length > 0 && (
@@ -1150,7 +1116,9 @@ function ShelfResult({
               {adding
                 ? `Adding\u2026 ${addedCount}`
                 : pendingCount === 0
-                  ? 'All done'
+                  ? addedCount === fresh.length
+                    ? 'All done'
+                    : 'Nothing ticked'
                   : bulkAddLabel(target, pendingCount)}
             </button>
             <button
@@ -1202,9 +1170,6 @@ function ShelfResult({
 
                   <div className="candidate__body">
                     <strong>{item.name}</strong>
-                    {m.resolvedName && m.resolvedName !== m.title.text && (
-                      <span className="muted">read as &quot;{m.title.text}&quot;</span>
-                    )}
 
                     {!result && (
                       <div className="shelf-classify__controls">
@@ -1235,22 +1200,18 @@ function ShelfResult({
                             disabled={adding}
                             aria-label="Parent game"
                           >
-                            <option value="">-- pick a parent --</option>
+                            <option value="">Which game?</option>
                             {parentOptions.map((p) => (
                               <option key={p.id} value={p.id}>{p.name}</option>
                             ))}
                           </select>
-                        )}
-
-                        {item.reason && (
-                          <span className="muted small">{item.reason}</span>
                         )}
                       </div>
                     )}
 
                     {result && 'itemId' in result && (
                       <Link to={`/items/${result.itemId}`}>
-                        {addedLabel(target)} -- open it
+                        {addedLabel(target)}
                       </Link>
                     )}
                     {result && 'error' in result && (
@@ -1270,8 +1231,7 @@ function ShelfResult({
           <ul>
             {owned.map((m, i) => (
               <li key={i}>
-                <Link to={`/items/${m.existingItemId}`}>{m.existingName}</Link>{' '}
-                <span className="muted">read as &quot;{m.title.text}&quot;</span>
+                <Link to={`/items/${m.existingItemId}`}>{m.existingName}</Link>
               </li>
             ))}
           </ul>

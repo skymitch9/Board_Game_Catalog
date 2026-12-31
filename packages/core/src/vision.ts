@@ -343,8 +343,6 @@ export interface ClassifiedItem {
    * remember, rather than forcing a choice between the wrong kind and nothing.
    */
   inferredParentName: string | null;
-  /** Why we think this is an expansion (for display). */
-  reason: string | null;
   /** Original ShelfMatch data preserved for the add flow. */
   bggId: number | null;
   thumbnailUrl: string | null;
@@ -416,7 +414,6 @@ export function classifyShelfResults(
         proposedParentId: null,
         proposedParentName: null,
         inferredParentName: null,
-        reason: null,
         bggId,
         thumbnailUrl,
       });
@@ -435,7 +432,6 @@ export function classifyShelfResults(
         proposedParentId: existingMatch.id,
         proposedParentName: existingMatch.name,
         inferredParentName: null,
-        reason: `"${prefix}" is already in your collection`,
         bggId,
         thumbnailUrl,
       });
@@ -452,7 +448,6 @@ export function classifyShelfResults(
         proposedParentId: null, // No ID yet — it hasn't been saved
         proposedParentName: batchMatch.name,
         inferredParentName: null,
-        reason: `"${prefix}" is also in this scan`,
         bggId,
         thumbnailUrl,
       });
@@ -472,7 +467,6 @@ export function classifyShelfResults(
       // game's name is right there in the title and is the only clue we will
       // get about what to attach it to later.
       inferredParentName: prefix,
-      reason: `"${prefix}" is not in your collection — if this is an expansion, it will wait for it`,
       bggId,
       thumbnailUrl,
     });
@@ -524,7 +518,6 @@ export interface RetagSuggestion {
   proposedParentName: string;
   /** The name says "expansion"/"extension" outright, so it needs no judgement. */
   confident: boolean;
-  reason: string;
 }
 
 /** Words that state the relationship rather than leaving it to be inferred. */
@@ -582,17 +575,13 @@ export function suggestRetags(
     // out but still there, which reads as the click not having worked.
     if (existingPairs.has(`${item.id}:${parent.id}`)) continue;
 
-    const explicit = EXPLICIT_EXPANSION.test(item.name);
     suggestions.push({
       itemId: item.id,
       name: item.name,
       currentKind: item.kind,
       proposedParentId: parent.id,
       proposedParentName: parent.name,
-      confident: explicit,
-      reason: explicit
-        ? `Says "expansion" in the name, so it almost certainly needs "${parent.name}".`
-        : `Shares a name with "${parent.name}" — which does not say whether it needs it.`,
+      confident: EXPLICIT_EXPANSION.test(item.name),
     });
   }
 

@@ -135,13 +135,6 @@ export function bulkAddLabel(target: ScanTarget, count: number): string {
   return target === 'wishlist' ? `Add ${games} to wishlist` : `Add ${games}`;
 }
 
-/** The one line under the switch. */
-export function targetSentence(target: ScanTarget, subject = 'Scanned games'): string {
-  return target === 'wishlist'
-    ? `${subject} go on your wishlist — a want, not a copy you own.`
-    : `${subject} go on your shelf.`;
-}
-
 /**
  * What a settled row says it did.
  *

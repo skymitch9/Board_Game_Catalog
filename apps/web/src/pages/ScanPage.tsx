@@ -54,18 +54,14 @@ export function ScanPage({ me, initialMode }: { me: MeResponse; initialMode?: Sc
         lived, which meant the fastest and most accurate way to add a game was
         hidden behind a button that sounded like it only answered a question.
         It is not any more — /scan-jobs scans barcodes continuously onto the
-        queue — so the line below points at it rather than leaving anyone with a
+        queue — so "Add several" points at it rather than leaving anyone with a
         stack of boxes to add them one at a time from here.
       */}
       <header className="scan-header">
         <h1>Check a game</h1>
-        <Link to="/">Back to collection</Link>
+        <Link to="/scan-jobs?add=barcode">Add several</Link>
+        <Link to="/">Collection</Link>
       </header>
-      <p className="muted scan-header__blurb">
-        Scan, photograph or type <em>one</em> game to see whether it is already
-        in your collection — and add it if it is not. Got a stack?{' '}
-        <Link to="/scan-jobs?add=barcode">Scan them onto the queue</Link> instead.
-      </p>
 
       <ScanPanel me={me} modes={modes} initialMode={initialMode} />
     </div>

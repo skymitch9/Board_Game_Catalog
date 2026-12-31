@@ -3,6 +3,8 @@ import { api, type EnrichedTitle, type ScanJob } from '../api';
 import { useAsync } from '../hooks';
 import { formatDateTime } from '../lib/dates';
 import { parseEnriched } from '../lib/enriched';
+import { needsRole } from '../lib/errors';
+import { savedFailure } from '../lib/web-search';
 import { Badge, EmptyState, ErrorBox, Pager, Spinner } from '../components/ui';
 import { Link, navigate } from '../router';
 import { MODE_LABEL, STATUS_LABEL, STATUS_TONE } from './ScanJobsPage';
@@ -29,7 +31,7 @@ const historyPath = (page: number): string =>
 /** What became of one title, in the order a reader wants the answer. */
 function TitleFate({ t }: { t: EnrichedTitle }) {
   if (t.addedItemId) {
-    return <Link to={`/items/${t.addedItemId}`}>added &mdash; open it</Link>;
+    return <Link to={`/items/${t.addedItemId}`}>added</Link>;
   }
   if (t.dismissed) {
     return <span className="muted">set aside</span>;
@@ -83,10 +85,13 @@ function HistoryJob({ job }: { job: ScanJob }) {
           )}
         </div>
 
-        {/* The error column, verbatim. It is why a job stopped when it did —
-            including "Stopped before it finished." on a job somebody cancelled,
-            which is a fact about the record, not a fault to hide. */}
-        {job.error && <span className="job-row__left">{job.error}</span>}
+        {/* Why a job stopped when it did — including "Stopped." on a job
+            somebody cancelled, which is a fact about the record. */}
+        {job.error && (
+          <span className="job-row__left">
+            {savedFailure(job.error, "Couldn't read it. Try again.")}
+          </span>
+        )}
 
         {titles && titles.length > 0 && (
           <ul className="child-list">
@@ -104,10 +109,10 @@ function HistoryJob({ job }: { job: ScanJob }) {
           </ul>
         )}
         {titles === null && job.enriched != null && (
-          <span className="muted small">This job&apos;s titles could not be read back.</span>
+          <span className="muted small">This scan is damaged.</span>
         )}
         {job.enriched == null && !job.error && (
-          <span className="muted small">Nothing was read from this one.</span>
+          <span className="muted small">Nothing read</span>
         )}
       </div>
     </li>
@@ -118,7 +123,7 @@ export function ScanHistoryPage({ me, page }: { me: MeResponse; page: number }) 
   const [hist] = useAsync(() => api.scanJobHistory(page), [page]);
 
   if (!me.capabilities.includes('editCatalog')) {
-    return <p className="muted">Only editors can see the scan history.</p>;
+    return <p className="muted">{needsRole('editCatalog')}</p>;
   }
 
   return (
@@ -126,21 +131,11 @@ export function ScanHistoryPage({ me, page }: { me: MeResponse; page: number }) 
       <header className="page-head">
         <div>
           <h1>Scan history</h1>
-          {/* Trimmed 2026-08-17 (owner's estate-wide order: "Only keep what's
-              mandatory and keep all the text short and useful"). "Nothing here
-              is deleted when a job finishes" stays — it is a RETENTION fact,
-              and a page that quietly kept or quietly dropped records would be
-              read wrong either way. The purpose sentence went; the page's own
-              rows say what it is for. */}
-          <p className="subtitle">
-            Every photo and barcode session ever taken in, newest first, and what each one
-            produced. Nothing here is deleted when a job finishes.
-          </p>
         </div>
         <Link to="/scan-jobs" className="btn btn-quiet">Back to the queue</Link>
       </header>
 
-      {hist.state === 'loading' && <Spinner label="Loading history..." />}
+      {hist.state === 'loading' && <Spinner />}
       {hist.state === 'error' && <ErrorBox error={hist.error} what="Could not load history" />}
 
       {hist.state === 'ok' && hist.data.total === 0 && (

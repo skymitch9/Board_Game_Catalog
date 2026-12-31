@@ -8,6 +8,7 @@ import {
 } from '@bgc/core';
 import { api, type RetagSuggestion } from '../api';
 import { useAsync } from '../hooks';
+import { needsRole } from '../lib/errors';
 import { KIND_LABEL } from '../components/ItemTree';
 import { RELATION_LABEL } from '../components/AddRelated';
 import { ErrorBox, Spinner } from '../components/ui';
@@ -23,8 +24,8 @@ import { Link } from '../router';
  * beside it. Structurally identical, opposite answers.
  *
  * So the screen does not guess. It states what it noticed and offers the two
- * answers: **Standalone** links the two and leaves the game where it is;
- * **File under** nests it. Both are one tap, and neither happens on its own.
+ * answers: **Plays on its own** links the two and leaves the game where it is;
+ * **Needs …** nests it. Both are one tap, and neither happens on its own.
  */
 export function RetagPage({ me }: { me: MeResponse }) {
   const [state, refresh] = useAsync(() => api.retagSuggestions(), []);
@@ -35,9 +36,9 @@ export function RetagPage({ me }: { me: MeResponse }) {
   const [error, setError] = useState<unknown>(null);
 
   if (!me.capabilities.includes('editCatalog')) {
-    return <p className="muted">Only editors can change how games are filed.</p>;
+    return <p className="muted">{needsRole('editCatalog')}</p>;
   }
-  if (state.state === 'loading') return <Spinner label="Looking for related games..." />;
+  if (state.state === 'loading') return <Spinner />;
   if (state.state === 'error') {
     return <ErrorBox error={state.error} what="Could not load suggestions" />;
   }
@@ -52,7 +53,7 @@ export function RetagPage({ me }: { me: MeResponse }) {
     setError(null);
     try {
       await api.addRelation(s.itemId, { toItemId: s.proposedParentId, relation: relOf(s) });
-      setDone((d) => ({ ...d, [s.itemId]: `Standalone — linked to ${s.proposedParentName}.` }));
+      setDone((d) => ({ ...d, [s.itemId]: `Linked to ${s.proposedParentName}` }));
       // Both answers re-read the list. Without this the row sat there looking
       // unanswered until the page was reloaded by hand.
       refresh();
@@ -72,7 +73,7 @@ export function RetagPage({ me }: { me: MeResponse }) {
         kind: kindOf(s),
         parentItemId: s.proposedParentId,
       });
-      setDone((d) => ({ ...d, [s.itemId]: `Filed under ${s.proposedParentName}.` }));
+      setDone((d) => ({ ...d, [s.itemId]: `Filed under ${s.proposedParentName}` }));
       refresh();
     } catch (err) {
       setError(err);
@@ -86,10 +87,6 @@ export function RetagPage({ me }: { me: MeResponse }) {
       <header className="page-head">
         <div>
           <h1>Related games</h1>
-          <p className="subtitle">
-            These share a name with something else you own. For each one: can you play
-            it without the other box?
-          </p>
         </div>
         <Link to="/" className="btn btn-quiet">Collection</Link>
       </header>
@@ -98,10 +95,7 @@ export function RetagPage({ me }: { me: MeResponse }) {
 
       {suggestions.length === 0 ? (
         <section className="card">
-          <p className="muted">
-            Nothing to sort out. Every game that shares a name with another is already
-            either filed under it or linked to it.
-          </p>
+          <p className="muted">Nothing to sort</p>
         </section>
       ) : (
         <section className="card">
@@ -113,12 +107,11 @@ export function RetagPage({ me }: { me: MeResponse }) {
               return (
                 <li key={s.itemId} className="candidate">
                   <div className="candidate__body">
-                    <strong>{s.name}</strong>
+                    <strong>
+                      <Link to={`/items/${s.itemId}`}>{s.name}</Link>
+                    </strong>
                     <span className="muted">
                       alongside <strong>{s.proposedParentName}</strong>
-                    </span>
-                    <span className={s.confident ? 'muted small' : 'candidate__doubt'}>
-                      {s.reason}
                     </span>
 
                     {outcome ? (
@@ -132,7 +125,7 @@ export function RetagPage({ me }: { me: MeResponse }) {
                             disabled={working}
                             onClick={() => markStandalone(s)}
                           >
-                            Standalone
+                            Plays on its own
                           </button>
                           <select
                             value={relOf(s)}
@@ -149,10 +142,6 @@ export function RetagPage({ me }: { me: MeResponse }) {
                               <option key={r} value={r}>{RELATION_LABEL[r]}</option>
                             ))}
                           </select>
-                          <span className="muted small">
-                            Plays on its own. Stays where it is, linked to{' '}
-                            {s.proposedParentName}.
-                          </span>
                         </div>
 
                         <div className="retag-choice__option">
@@ -162,7 +151,7 @@ export function RetagPage({ me }: { me: MeResponse }) {
                             disabled={working}
                             onClick={() => fileUnder(s)}
                           >
-                            File under
+                            Needs {s.proposedParentName}
                           </button>
                           <select
                             value={kindOf(s)}
@@ -176,14 +165,7 @@ export function RetagPage({ me }: { me: MeResponse }) {
                               <option key={k} value={k}>{KIND_LABEL[k]}</option>
                             ))}
                           </select>
-                          <span className="muted small">
-                            Needs {s.proposedParentName}. Nests inside it.
-                          </span>
                         </div>
-
-                        <Link to={`/items/${s.itemId}`} className="muted small">
-                          open the game instead
-                        </Link>
                       </div>
                     )}
                   </div>

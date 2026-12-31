@@ -225,7 +225,7 @@ export async function lookupGameUpc(
       confidence: bandConfidence(info.confidence, verified && infos.length === 1),
       source: 'gameupc',
       sourceUrl: info.page_url ?? null,
-      note: verified ? 'Community-verified barcode match.' : null,
+      note: null,
     });
   }
 

@@ -12,6 +12,8 @@ import {
 import { api, describeError, type EnrichedTitle, type ScanJob, type TitleOwnership } from '../api';
 import { useAsync, useInterval } from '../hooks';
 import { fileToPhoto } from '../lib/camera';
+import { needsRole } from '../lib/errors';
+import { savedFailure } from '../lib/web-search';
 import { formatDateTime } from '../lib/dates';
 import { resolveBatchParent } from '../lib/batch-parents';
 import { parseEnriched, parseRawTitles } from '../lib/enriched';
@@ -57,7 +59,7 @@ const ownershipQuestion = (t: EnrichedTitle): TitleOwnership | null =>
   t.ownership?.pendingConfirmation ? t.ownership : null;
 
 /**
- * Titles still wanting a decision. Drives "4 still to sort" on a job row.
+ * Titles still wanting a decision. Drives "4 left" on a job row.
  *
  * `ownership` rather than `alreadyOwned`: the first is what the catalog says
  * now, the second is what it said when the photo was read. Two photographs of
@@ -179,31 +181,11 @@ const wantsHumanCall = (t: EnrichedTitle): boolean =>
 // suggestions were kept") — cut by the owner's fewer-grey-paragraphs order
 // (audit item 123). "Look up again" is on the row regardless.
 
-/**
- * Why this row wants nothing from you — in the words that make it read as
- * progress rather than as a loss.
- *
- * The owner's complaint was that two photographs of one shelf argued with each
- * other: resolve a box on one and the other went on offering it. It no longer
- * does — but a row that silently changed its mind and now says "already yours"
- * is only half an answer, and the missing half is *you* did that, a minute ago,
- * on the other photo.
- */
-function ownershipNote(o: TitleOwnership, jobMode: ScanJob['mode']): string {
-  if (o.via === 'catalog') return 'Already in your collection';
-  if (o.via === 'this-job') {
-    return jobMode === 'barcode'
-      ? 'Added from another scan in this batch'
-      : 'Added from another line on this photo';
-  }
-  return o.jobMode === 'barcode' ? 'Added from a barcode scan' : 'Added from another photo';
-}
-
-function OwnershipNote({ o, jobMode }: { o: TitleOwnership; jobMode: ScanJob['mode'] }) {
+/** Why this row wants nothing from you, however the game got into the catalog. */
+function OwnershipNote({ o }: { o: TitleOwnership }) {
   return (
     <span className="muted small">
-      {ownershipNote(o, jobMode)} &mdash;{' '}
-      <Link to={`/items/${o.itemId}`}>{o.name}</Link>
+      Already yours: <Link to={`/items/${o.itemId}`}>{o.name}</Link>
     </span>
   );
 }
@@ -266,11 +248,11 @@ const MODE_GLYPHS = {
   ),
 } as const;
 
-const ADD_MODES: { id: AddMode; label: string; blurb: string; glyph: keyof typeof MODE_GLYPHS }[] = [
-  { id: 'barcode', label: 'Barcode', glyph: 'barcode', blurb: 'Exact, free, and keeps scanning. Best when the box has one.' },
-  { id: 'shelf', label: 'Shelf photo', glyph: 'photo', blurb: 'Reads every spine at once. Best for bulk.' },
-  { id: 'single', label: 'One box', glyph: 'photo', blurb: 'Reads the title off a single cover.' },
-  { id: 'manual', label: 'Type a name', glyph: 'type', blurb: 'No code, no box to hand. Looks the rest up as you type.' },
+const ADD_MODES: { id: AddMode; label: string; glyph: keyof typeof MODE_GLYPHS }[] = [
+  { id: 'barcode', label: 'Barcode', glyph: 'barcode' },
+  { id: 'shelf', label: 'Shelf photo', glyph: 'photo' },
+  { id: 'single', label: 'One box', glyph: 'photo' },
+  { id: 'manual', label: 'Type a name', glyph: 'type' },
 ];
 
 export function ScanJobsPage({ me, add }: { me: MeResponse; add?: AddMode | null }) {
@@ -362,7 +344,7 @@ export function ScanJobsPage({ me, add }: { me: MeResponse; add?: AddMode | null
   // scan-jobs.ts) for the matching backend gate.
   const canScanPhoto = me.capabilities.includes('scanPhoto');
   if (!canEdit) {
-    return <p className="muted">Only editors can use scan jobs.</p>;
+    return <p className="muted">{needsRole('editCatalog')}</p>;
   }
 
   return (
@@ -370,11 +352,6 @@ export function ScanJobsPage({ me, add }: { me: MeResponse; add?: AddMode | null
       <header className="page-head">
         <div>
           <h1>Add games</h1>
-          {/* Trimmed again 2026-09-07 (audit item 117, the owner's
-              fewer-grey-paragraphs order). The nothing-disappears promise is
-              what makes it safe to stop halfway, so it stays — but as the one
-              short clause, not a sentence about queues. */}
-          <p className="subtitle">Nothing is added until you review it.</p>
         </div>
         <Link to="/" className="btn btn-quiet">Collection</Link>
       </header>
@@ -394,7 +371,6 @@ export function ScanJobsPage({ me, add }: { me: MeResponse; add?: AddMode | null
               onClick={() => setMode(m.id)}
             >
               <strong>{MODE_GLYPHS[m.glyph]}{m.label}</strong>
-              <span className="muted">{m.blurb}</span>
             </button>
           ))}
         </div>
@@ -434,12 +410,12 @@ export function ScanJobsPage({ me, add }: { me: MeResponse; add?: AddMode | null
           </div>
         </div>
 
-        {jobs.state === 'loading' && shown === null && <Spinner label="Loading jobs..." />}
+        {jobs.state === 'loading' && shown === null && <Spinner />}
         {jobs.state === 'error' && shown === null && (
           <ErrorBox error={jobs.error} what="Could not load jobs" />
         )}
         {shown !== null && shown.length === 0 && (
-          <p className="muted">Nothing on the queue. Scan a barcode or photograph a shelf above.</p>
+          <p className="muted">Nothing waiting</p>
         )}
         {active.length > 0 && (
           <ul className="job-list">
@@ -449,7 +425,7 @@ export function ScanJobsPage({ me, add }: { me: MeResponse; add?: AddMode | null
           </ul>
         )}
         {active.length === 0 && finished.length > 0 && (
-          <p className="muted">Everything on the queue has been dealt with.</p>
+          <p className="muted">Nothing waiting</p>
         )}
 
         {/*
@@ -486,8 +462,6 @@ function PhotoUploader({
   onError: (err: unknown) => void;
   onStart: () => void;
 }) {
-  const [count, setCount] = useState(0);
-
   /**
    * Read each photo, then upload it, reporting anything that goes wrong.
    *
@@ -511,7 +485,6 @@ function PhotoUploader({
         // Awaited, so a multi-photo selection uploads in order rather than
         // firing every request at once and racing the `uploading` flag.
         await onPhoto(photo.data, photo.mediaType);
-        setCount((c) => c + 1);
       } catch (err) {
         // One unreadable photo out of ten should not abandon the other nine.
         onError(err);
@@ -534,12 +507,9 @@ function PhotoUploader({
           }}
         />
         <span className="upload-area__label">
-          {uploading ? 'Uploading...' : 'Tap to take photos or select from gallery'}
+          {uploading ? 'Uploading...' : 'Add photos'}
         </span>
       </label>
-      {count > 0 && (
-        <p className="muted">{count} photo{count === 1 ? '' : 's'} uploaded this session</p>
-      )}
     </div>
   );
 }
@@ -593,7 +563,7 @@ function JobRow({
         {/* The number that decides whether this photo still wants you. */}
         {isReviewable && outstanding !== null && (
           <span className={outstanding > 0 ? 'job-row__left' : 'muted small'}>
-            {outstanding > 0 ? `${outstanding} still to sort` : 'all sorted'}
+            {outstanding > 0 ? `${outstanding} left` : 'done'}
           </span>
         )}
         {isProcessing && <Spinner label="" />}
@@ -608,7 +578,7 @@ function JobRow({
           </Link>
         )}
         {isFailed && (
-          <span className="muted small">{job.error ?? 'Unknown error'}</span>
+          <span className="muted small">{savedFailure(job.error, "Couldn't read it. Try again.")}</span>
         )}
         {job.status === 'done' && (
           <span className="muted small">Reviewed</span>
@@ -650,7 +620,7 @@ function JobRow({
 
         <ConfirmButton
           className="btn btn-quiet btn-xs"
-          confirmLabel="Delete, losing the titles?"
+          confirmLabel="Delete this scan?"
           onConfirm={async () => {
             await api.deleteScanJob(job.id);
             onChanged();
@@ -707,7 +677,9 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
       <div className="card">
         <h2>Job #{job.id}</h2>
         <Badge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</Badge>
-        {job.error && <p className="muted">{job.error}</p>}
+        {job.error && (
+          <p className="muted">{savedFailure(job.error, "Couldn't read it. Try again.")}</p>
+        )}
         <p><Link to="/scan-jobs">Back to queue</Link></p>
       </div>
     );
@@ -724,9 +696,8 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
     one, the only one that renders a whole page, did not. 2026-08 audit,
     finding 12.
 
-    ⚠️ And it says WHICH kind of wrong this is. "We cannot read this job's
-    titles" is not "this job found nothing", and it is not an outage either —
-    the page loaded, the queue works, this one record is damaged.
+    ⚠️ And it says WHICH kind of wrong this is: this one record is damaged,
+    which is neither "found nothing" nor an outage.
   */
   const titles = parseEnriched(job.enriched);
   if (!titles) {
@@ -734,16 +705,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
       <div className="card">
         <h2>Job #{job.id}</h2>
         <Badge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</Badge>
-        <p>
-          This job&rsquo;s list of titles could not be read — the record is damaged, so there is
-          nothing here to review. Nothing else is affected: the queue and every other job are
-          fine, and anything already added to the catalog from this photo stayed added.
-        </p>
-        <p className="muted">
-          Photograph the shelf again to get a fresh reading of it. If it keeps happening on new
-          jobs that is worth reporting, because it means the reader is writing something this page
-          cannot read.
-        </p>
+        <p>This scan is damaged. {job.mode === 'barcode' ? 'Scan' : 'Photograph'} it again.</p>
         <p><Link to="/scan-jobs">Back to queue</Link></p>
       </div>
     );
@@ -805,7 +767,6 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
   // path below so "Select all" cannot quietly add a game the catalog may
   // already hold — or file one it does not.
   const isQuestion = (i: number): boolean => !!(fresh[i] && ownershipQuestion(fresh[i]!));
-  const resolvedElsewhere = fresh.filter((t) => settledOwnership(t)).length;
   const questionCount = fresh.filter((t) => ownershipQuestion(t)).length;
 
   // Initialise selection on first render. Anything already dealt with stays
@@ -931,14 +892,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
           format: 'physical',
           isSleeved: false,
           isPunched: false,
-          // Written down because the two are not the same evidence, and a month
-          // from now nothing else would tell them apart: a verified lookup said
-          // this is the game, an accepted guess means somebody read the box and
-          // agreed. If the identity is ever questioned, this is where the
-          // question starts.
-          notes: t.acceptedMatch
-            ? `Identity confirmed by hand at review on ${new Date().toISOString().slice(0, 10)} — the lookup was not confident.`
-            : null,
+          notes: null,
         });
 
         /*
@@ -1106,12 +1060,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
         <div>
           <h1>Review scan</h1>
           <p className="subtitle">
-            {fresh.length} new title{fresh.length === 1 ? '' : 's'} found
-            {owned.length > 0 && ` \u00b7 ${owned.length} already owned`}
-            {addedCount > 0 && ` \u00b7 ${addedCount} added`}
-            {/* Said out loud, because it is the number that changed while the
-                owner was working on a different photo. */}
-            {resolvedElsewhere > 0 && ` \u00b7 ${resolvedElsewhere} settled elsewhere`}
+            {fresh.length} new
             {/* The confirm-first rows: close names the matcher refuses to call
                 the same game on its own \u2014 see docs/info/matcher-thresholds.md. */}
             {questionCount > 0 && ` \u00b7 ${questionCount} to confirm`}
@@ -1124,7 +1073,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
 
       {adoptions.length > 0 && (
         <section className="card">
-          <h3>Reunited with what was waiting</h3>
+          <h3>Also filed under it</h3>
           <ul className="child-list">
             {adoptions.map((a) => (
               <li key={a.id}>
@@ -1147,7 +1096,9 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
               {adding
                 ? `Adding... ${addedCount}`
                 : pendingCount === 0
-                  ? 'All done'
+                  ? fresh.every((_, i) => isSettled(i))
+                    ? 'All done'
+                    : 'Nothing ticked'
                   : `Add ${pendingCount} game${pendingCount === 1 ? '' : 's'}`}
             </button>
             <button
@@ -1227,13 +1178,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                     {/* First line under the name, because it is the answer to
                         "what am I looking at" — everything else on this row is
                         about a decision that no longer needs making. */}
-                    {settled && <OwnershipNote o={settled} jobMode={job.mode} />}
-                    {/* Your answer, not the matcher's: worth saying, because a
-                        row that settled itself and one you settled are
-                        different evidence if the identity is ever questioned. */}
-                    {settled && t.ownershipConfirmed && (
-                      <span className="muted small">You confirmed it is the same game.</span>
-                    )}
+                    {settled && <OwnershipNote o={settled} />}
 
                     {/*
                       The confirm-first question. The matcher found a name
@@ -1248,10 +1193,8 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                     {question && (
                       <div className="candidate__accept">
                         <span className="candidate__doubt">
-                          Looks like{' '}
-                          <Link to={`/items/${question.itemId}`}>{question.name}</Link>
-                          {' '}&mdash; same game? The names are close, but a sequel or a
-                          different game in the same family looks exactly like this.
+                          Is this{' '}
+                          <Link to={`/items/${question.itemId}`}>{question.name}</Link>?
                         </span>
                         <div className="shelf-actions">
                           <button
@@ -1260,7 +1203,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                             disabled={adding || busyRow === i}
                             onClick={() => void answerOwnership(i, true)}
                           >
-                            {busyRow === i ? 'Saving…' : `Yes — I own it, it is ${question.name}`}
+                            {busyRow === i ? 'Saving…' : 'Yes, same game'}
                           </button>
                           <button
                             type="button"
@@ -1268,58 +1211,34 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                             disabled={adding || busyRow === i}
                             onClick={() => void answerOwnership(i, false)}
                           >
-                            No &mdash; different game, add it separately
+                            No, different
                           </button>
                         </div>
                       </div>
                     )}
-                    {doubtful ? (
+                    {doubtful && (
                       <span className="candidate__doubt">
-                        Closest match was &quot;{t.resolvedName}&quot;, which is
-                        different enough that it is probably not the same game.
-                        Tick it to add &quot;{effectiveName(t)}&quot; on its own.
+                        No good match. Adds as &quot;{effectiveName(t)}&quot;.
                       </span>
-                    ) : (
-                      t.resolvedName &&
-                      t.resolvedName !== t.title && (
-                        <span className="muted">read as &quot;{t.title}&quot;</span>
-                      )
                     )}
                     {/* A different kind of not-sure from `doubtful`: the name is
                         probably right, nobody has confirmed it, and the person
                         holding the box can settle it in a second. */}
                     {!doubtful && t.needsConfirmation && (
                       <span className="candidate__doubt">
-                        Nobody has confirmed this barcode. Check it against the box
-                        before ticking it.
+                        Unconfirmed. Check the box.
                       </span>
                     )}
                     {t.publisher && !doubtful && <span className="muted">{t.publisher}</span>}
-                    {t.relookedUpAs && (
-                      <span className="muted small">looked up as &quot;{t.relookedUpAs}&quot;</span>
-                    )}
                     {/* Which code this was. Worth showing plainly: it is the
                         thing that will be saved against the game, and on an
                         unresolved row it is the only fact anyone has. */}
                     {t.barcode && (
                       <span className="muted small">
                         <code>{t.barcode}</code>
-                        {/* The full explanation lives in `reason` below; this is
-                            only the one thing `reason` cannot say, because it is
-                            about what happens next rather than what was found. */}
-                        {unresolved &&
-                          ' — name it here and it is saved against the game, and offered back to GameUPC.'}
-                      </span>
-                    )}
-
-                    {/* Said plainly, because it is a claim about the catalog:
-                        this identity was not established by a lookup, it was
-                        established by a person looking at a box. The same
-                        sentence is written onto the copy when the game is
-                        added. */}
-                    {t.acceptedMatch && (
-                      <span className="muted small">
-                        Confirmed by hand — the lookup was not sure.
+                        {/* An outage is not an answer: said apart from a code
+                            nobody knows. */}
+                        {unresolved && t.lookupFailed && ' · Lookup down. Try again later.'}
                       </span>
                     )}
 
@@ -1337,11 +1256,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                     */}
                     {!result && !dismissed && !settled && !question && wantsHumanCall(t) && (
                       <div className="candidate__accept">
-                        <span className="muted small">
-                          {t.barcode
-                            ? 'Nobody has confirmed this code. If one of these is the box in your hand, say so:'
-                            : 'Not sure enough to tick for you. If one of these is the game, say so:'}
-                        </span>
+                        <span className="muted small">Is it one of these?</span>
                         <ul className="suggest-list">
                           {t.candidates!.map((cand, ci) => (
                             <li key={`${cand.bggId ?? cand.name}-${ci}`} className="suggest">
@@ -1392,7 +1307,10 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                       <div className="candidate__repair">
                         <input
                           type="text"
-                          value={retryText[i] ?? t.relookedUpAs ?? t.title}
+                          // A code nobody knows has no name to correct, only one
+                          // to type.
+                          value={retryText[i] ?? t.relookedUpAs ?? (isNameless(t) ? '' : t.title)}
+                          placeholder="Name"
                           onChange={(e) => setRetryText((s) => ({ ...s, [i]: e.target.value }))}
                           disabled={adding || busyRow === i}
                           aria-label="Text to look up"
@@ -1402,9 +1320,18 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                           type="button"
                           className="btn btn-quiet btn-xs"
                           disabled={adding || busyRow === i}
-                          onClick={() => relookup(i, (retryText[i] ?? t.title).trim())}
+                          onClick={() =>
+                            relookup(
+                              i,
+                              (retryText[i] ?? t.title).trim() || (isNameless(t) ? t.title : ''),
+                            )
+                          }
                         >
-                          {busyRow === i ? 'Looking…' : 'Look up again'}
+                          {busyRow === i
+                            ? 'Looking…'
+                            : isNameless(t) && retryText[i]?.trim()
+                              ? 'Use this name'
+                              : 'Look up again'}
                         </button>
                         <button
                           type="button"
@@ -1414,17 +1341,6 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                         >
                           Not wanted
                         </button>
-                        {/* Suppressed when suggestions are on offer above: the
-                            row is not empty, it is unconfirmed, and telling
-                            somebody "nothing was found" directly beneath a list
-                            of what was found reads as a broken screen. */}
-                        {unresolved && !wantsHumanCall(t) && (
-                          <span className="muted small">
-                            {t.barcode
-                              ? 'Nothing found for this code, so there is no name to add it under yet — type one above.'
-                              : 'Nothing found for this one — it will be added under the name read off the spine.'}
-                          </span>
-                        )}
                       </div>
                     )}
 
@@ -1463,8 +1379,8 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                           >
                             <option value="">
                               {t.inferredParentName
-                                ? `${t.inferredParentName} — not here yet, wait for it`
-                                : 'Not in the collection yet — wait for it'}
+                                ? `Wait for ${t.inferredParentName}`
+                                : 'Not listed yet'}
                             </option>
                             {parentOptions
                               .filter((p) => p.id !== `batch:${i}`) // can't be your own parent
@@ -1476,12 +1392,15 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                           </select>
                         )}
 
-                        {t.reason && <span className="muted small">{t.reason}</span>}
+                        {/* Barcode rows only: "Maybe already yours: …". */}
+                        {t.barcode && t.reason && (
+                          <span className="muted small">{t.reason}</span>
+                        )}
                       </div>
                     )}
 
                     {result && 'itemId' in result && (
-                      <Link to={`/items/${result.itemId}`}>Added &mdash; open it</Link>
+                      <Link to={`/items/${result.itemId}`}>Added</Link>
                     )}
                     {result && 'error' in result && (
                       <span className="muted candidate__note">{result.error}</span>
@@ -1511,19 +1430,7 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                     scanned <code>{t.barcode}</code>
                     {t.ownedQuantity != null && t.ownedQuantity > 0 && ` · ${t.ownedQuantity} held`}
                   </span>
-                ) : (
-                  <span className="muted">read as &quot;{t.title}&quot;</span>
-                )}
-                {/* Where it came from, when it did not simply predate the
-                    photo. "Already owned" is true and unhelpful if the reason
-                    is that the owner added it from the other photo minutes
-                    ago. */}
-                {t.ownership!.via !== 'catalog' && (
-                  <span className="muted small">
-                    {' · '}
-                    {ownershipNote(t.ownership!, job.mode).toLowerCase()}
-                  </span>
-                )}
+                ) : null}
               </li>
             ))}
           </ul>

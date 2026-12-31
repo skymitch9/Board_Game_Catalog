@@ -157,7 +157,6 @@ export function QuickAdd({
             ref={nameRef}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Type a name, press Enter"
             autoFocus
             required
           />
@@ -218,7 +217,7 @@ export function QuickAdd({
             ))}
           </select>
         </Field>
-        <Field label="How many" hint="2+ if you own duplicates">
+        <Field label="How many">
           <input
             type="number"
             min="1"
@@ -245,14 +244,8 @@ export function QuickAdd({
 
       <div className="form-actions">
         <button className="btn btn-primary" disabled={busy || !name.trim()}>
-          {busy ? 'Adding…' : 'Add and keep going'}
+          {busy ? 'Adding…' : 'Add'}
         </button>
-        {/* The empty-state half of this counter said "the form stays open so
-            you can work along a shelf"; cut 2026-09-07 (audit item 151) — the
-            form visibly stays open. The count itself is a fact, not prose. */}
-        {added.length > 0 && (
-          <span className="muted small">{added.length} added this session</span>
-        )}
       </div>
 
       {added.length > 0 && (

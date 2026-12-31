@@ -202,12 +202,11 @@ export type BarcodeCheck = { ok: true; code: string } | { ok: false; detail: str
  */
 export function validateBarcode(raw: string): BarcodeCheck {
   const code = normaliseBarcode(raw);
-  if (!code) return { ok: false, detail: 'That does not look like a barcode.' };
+  if (!code) return { ok: false, detail: 'Not a barcode.' };
   if (!isPlausibleBarcode(code)) {
     return {
       ok: false,
-      detail:
-        'That barcode failed its check digit, which usually means a misread. Try scanning again.',
+      detail: 'Misread. Scan again.',
     };
   }
   return { ok: true, code };
@@ -281,7 +280,6 @@ export async function resolveScannedBarcode(
       bggId: local.item.bggId,
       thumbnailUrl: local.item.thumbnailUrl,
       ownedQuantity: await countOwnedCopies(env.DB, local.item.id),
-      reason: 'This exact barcode is already on a game in the collection.',
     };
   }
 
@@ -300,9 +298,6 @@ export async function resolveScannedBarcode(
       // the row for review instead of leaving thirteen digits on the screen.
       title: resolved.inferredName ?? code,
       lookupFailed: failed,
-      reason: failed
-        ? 'The lookup services could not be reached, so nothing is known about this code yet. Nothing was recorded as a negative — scan it again, or name it here.'
-        : 'No free database knows this barcode. Crowdfunding boxes often have no retail code at all — name it here, or photograph the box instead.',
     };
   }
 
@@ -340,7 +335,6 @@ export async function resolveScannedBarcode(
       // holding it can settle in a second what no database can. Offering the
       // list is not the same as believing it.
       candidates: toSuggestions(resolved.candidates),
-      reason: `No database confidently knows this code. The closest guess was "${best.name}", which is too weak to trust — check the list against the box, name it here, or photograph the box instead.`,
     };
   }
   const needsConfirmation = !resolved.verified && best.confidence !== 'high';
@@ -375,8 +369,8 @@ export async function resolveScannedBarcode(
       ownedQuantity: await countOwnedCopies(env.DB, owned.item.id),
       updateUrl: resolved.updateUrls?.[best.bggId ?? -1] ?? null,
       reason: guess
-        ? `"${best.name}" looks like "${owned.item.name}", which is already in the collection — but only the names are close. Say at review whether it is the same game.`
-        : 'A different barcode, but this game is already in the collection.',
+        ? `Maybe already yours: "${owned.item.name}".`
+        : 'Different barcode.',
     };
   }
 
@@ -387,6 +381,8 @@ export async function resolveScannedBarcode(
     existing,
     aliases,
   );
+
+  const maybeOwned = needsConfirmation ? matchExistingTitle(best.name, existing, aliases) : null;
 
   return {
     ...base,
@@ -407,16 +403,6 @@ export async function resolveScannedBarcode(
     inferredParentName: classified?.inferredParentName ?? null,
     updateUrl: resolved.updateUrls?.[best.bggId ?? -1] ?? null,
     needsConfirmation,
-    reason:
-      classified?.reason ??
-      (resolved.verified
-        ? 'Community-verified barcode match.'
-        : needsConfirmation
-          ? `Nobody has confirmed this code. "${best.name}" is the best the free databases offered — check it against the box.${
-              matchExistingTitle(best.name, existing, aliases)
-                ? ' You may already own it under a different code.'
-                : ''
-            }`
-          : null),
+    reason: maybeOwned ? `Maybe already yours: "${maybeOwned.name}".` : null,
   };
 }

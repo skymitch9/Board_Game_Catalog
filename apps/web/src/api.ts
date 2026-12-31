@@ -64,7 +64,7 @@ export class ApiError extends Error {
 export function describeError(err: unknown): string {
   if (err instanceof ApiError) return err.detail;
   if (err instanceof TypeError) {
-    return "Couldn't reach the server. Check your connection and try again.";
+    return 'No connection. Try again.';
   }
   return err instanceof Error ? err.message : String(err);
 }
@@ -513,7 +513,6 @@ export interface RetagSuggestion {
   proposedParentId: number;
   proposedParentName: string;
   confident: boolean;
-  reason: string;
 }
 
 export interface NeedsDetails {

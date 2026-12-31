@@ -71,8 +71,6 @@ export interface AddModeSpec {
   id: AddMode;
   /** The word on the tab. */
   label: string;
-  /** The line under it: what this tab costs and what it is good at. */
-  blurb: string;
 }
 
 /**
@@ -84,17 +82,17 @@ export interface AddModeSpec {
  * person's time, which is why it is last.
  */
 export const ADD_MODES: readonly AddModeSpec[] = [
-  { id: 'barcode', label: 'Barcode', blurb: 'Fastest when the box has one. Free.' },
-  { id: 'photo', label: 'One box', blurb: 'Reads the title off the cover. A few seconds.' },
-  { id: 'shelf', label: 'Whole shelf', blurb: 'Reads every spine at once. Best for bulk.' },
-  { id: 'manual', label: 'Manually', blurb: 'Type the name. Looks the rest up as you go.' },
+  { id: 'barcode', label: 'Barcode' },
+  { id: 'photo', label: 'One box' },
+  { id: 'shelf', label: 'Whole shelf' },
+  { id: 'manual', label: 'Manually' },
 ];
 
 const BY_ID: Record<AddMode, AddModeSpec> = Object.fromEntries(
   ADD_MODES.map((m) => [m.id, m]),
 ) as Record<AddMode, AddModeSpec>;
 
-/** The tab's label and blurb. Total — every `ScanMode` has a spec. */
+/** The tab's label. Total — every `ScanMode` has a spec. */
 export function addModeSpec(id: AddMode): AddModeSpec {
   return BY_ID[id];
 }

@@ -68,7 +68,6 @@ describe('the catalogue itself', () => {
       const spec = addModeSpec(id);
       assert.equal(spec.id, id);
       assert.ok(spec.label.length > 0, `${id} has no label`);
-      assert.ok(spec.blurb.length > 0, `${id} has no blurb`);
     }
   });
 
