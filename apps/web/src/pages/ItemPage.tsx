@@ -874,7 +874,7 @@ function LookupDetails({
         {gaps.length > 0 && <strong className="grow">No {inWords(gaps)} recorded</strong>}
         <div className="lookup-fill__actions">
           <button type="button" className="btn" disabled={busy} onClick={() => void run()}>
-            {busy ? 'Looking…' : 'Look up (free)'}
+            {busy && !searching ? 'Looking…' : 'Look up (free)'}
           </button>
           {canResearch && (
             <button

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { ENRICH_CENTS_EACH, updateCopySchema } from '@bgc/core';
+import { ENRICH_CENTS_EACH, disposalConflict } from '@bgc/core';
 import { KEEP_PAGE_OPEN, priceRange, savedFailure } from '../src/lib/web-search';
 
 /** Source without comments, whitespace folded, so a pin is about the screen. */
@@ -64,7 +64,8 @@ describe('decision 21 — a note on a copy that left is permanent', () => {
   });
 
   it('and the rule that makes the reason required still holds', () => {
-    assert.equal(updateCopySchema.safeParse({}).success, false);
+    assert.equal(disposalConflict('sold', null), 'Choose sold, given away or lost');
+    assert.equal(disposalConflict('sold', 'lost'), null);
   });
 });
 

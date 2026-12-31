@@ -1391,11 +1391,6 @@ export function ScanJobReviewPage({ id, me }: { id: number; me: MeResponse }) {
                               ))}
                           </select>
                         )}
-
-                        {/* Barcode rows only: "Maybe already yours: …". */}
-                        {t.barcode && t.reason && (
-                          <span className="muted small">{t.reason}</span>
-                        )}
                       </div>
                     )}
 
