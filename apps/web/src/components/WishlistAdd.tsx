@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ITEM_KINDS, type Item, type ItemKind, type MeResponse } from '@bgc/core';
 import { api } from '../api';
 import { copyDefaults } from '../lib/catalog-add';
+import { minRoleFor } from '../lib/errors';
 import { ErrorBox, Field } from './ui';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import { KIND_LABEL } from './ItemTree';
@@ -210,7 +211,7 @@ export function WishlistAddForm({
         notes: notes.trim() || null,
       });
 
-      onAdded(`“${label}” is on the wishlist.`);
+      onAdded(`“${label}” added.`);
       // Not `onClose()` any more. The list behind this is already correct; what
       // is left is the offer of this game's expansions, which needs the row that
       // was just created to hang off.
@@ -235,11 +236,11 @@ export function WishlistAddForm({
         <div className="section-head">
           <h2>Added</h2>
         </div>
-        <p className="muted small">
-          <strong>{added.name}</strong> is on the wishlist.
+        <p>
+          <strong>{added.name}</strong>
         </p>
 
-        <WishlistExpansions itemId={added.id} gameName={added.name} onAdded={onAdded} />
+        <WishlistExpansions itemId={added.id} onAdded={onAdded} />
 
         <div className="form-actions">
           <button
@@ -329,16 +330,14 @@ export function WishlistAddForm({
             /*
              * ⚠️ THE EXPANSIONS OFFER HANGS OFF THIS. `WishlistScan` used to
              * hand back `(item, message)`; the panel hands back the item and
-             * the message is this door's own words, which is the right split —
-             * "is on the wishlist" is a sentence about this page, not about a
-             * scanner that can also fill a shelf.
+             * the message is this door's own words.
              *
              * Passing an `onAdded` at all is also what stops the panel
              * navigating to the game it just created (see its prop docs), which
              * is exactly what would throw this offer on the floor.
              */
             onAdded={(item) => {
-              onAdded(`“${item.name}” is on the wishlist.`);
+              onAdded(`“${item.name}” added.`);
               setAdded({ id: item.id, name: item.name });
             }}
             /* On `/scan` there is nothing to back out of. Here the panel itself
@@ -350,10 +349,7 @@ export function WishlistAddForm({
 
       {mode === 'type' && (
         <>
-      <Field
-        label="What do you want?"
-        hint="Type a name. Anything already in the catalog will offer itself."
-      >
+      <Field label="Name">
         <ItemPicker
           value={picked}
           onPick={(item) => {
@@ -368,16 +364,15 @@ export function WishlistAddForm({
           disabled={busy}
           emptyHint={
             creating ? (
-              'Adding this as a new record.'
+              'New game'
             ) : canCreateItems ? (
               <>
-                Not in the catalog.{' '}
                 <button
                   type="button"
                   className="btn btn-quiet btn-inline"
                   onClick={() => setCreating(true)}
                 >
-                  Add “{typed}” as new
+                  Add “{typed}”
                 </button>
               </>
             ) : (
@@ -386,7 +381,7 @@ export function WishlistAddForm({
               // contributor+. Said plainly rather than hidden: a member typing
               // a game with no match should learn why nothing happened, not
               // wonder if the search is broken.
-              'Not in the catalog. Ask an editor to add it first.'
+              `Not listed. Ask a ${minRoleFor('editCatalog')} to add it.`
             )
           }
         />
@@ -420,19 +415,11 @@ export function WishlistAddForm({
           </div>
 
           {needsParent && (
-            <Field
-              label="Which game is it for?"
-              hint={
-                parent
-                  ? undefined
-                  : 'If we do not have the base game either, name it below and the two ' +
-                    'are joined automatically when it arrives.'
-              }
-            >
+            <Field label="Which game?">
               <ItemPicker
                 value={parent}
                 onPick={setParent}
-                placeholder="Start typing the base game…"
+                placeholder="Type a name"
                 disabled={busy}
               />
             </Field>
@@ -443,7 +430,7 @@ export function WishlistAddForm({
               answer one question, of which one is silently ignored by
               `createItem`. */}
           {needsParent && parent == null && (
-            <Field label="…or the name to wait for" hint="Recorded until that game is added.">
+            <Field label="Or a game not listed yet">
               <input
                 value={waitingFor}
                 onChange={(e) => setWaitingFor(e.target.value)}
@@ -456,7 +443,7 @@ export function WishlistAddForm({
       )}
 
       <div className="quickadd-row">
-        <Field label="How many" hint="2+ if you want more than one">
+        <Field label="How many">
           <input
             type="number"
             min="1"
@@ -465,7 +452,7 @@ export function WishlistAddForm({
             disabled={busy}
           />
         </Field>
-        <Field label="Note" hint="Optional — “birthday”, “only if under £40”">
+        <Field label="Note">
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -476,20 +463,14 @@ export function WishlistAddForm({
       </div>
 
       <div className="form-actions">
-        {/* The "an expansion needs a base game" sentence was a standing grey
-            line beside these buttons until 2026-09-07 (audit item 152). It now
-            rides ON the disabled button, which is the control it is about —
-            a refusal that says what it wants, where the refusal happens. */}
-        <button
-          className="btn btn-primary"
-          disabled={busy || !canSubmit}
-          title={
-            needsParent && !parentAnswered
-              ? 'An expansion needs a base game — pick one, or name the one to wait for.'
-              : undefined
-          }
-        >
-          {busy ? 'Adding…' : 'Add to wishlist'}
+        {/* A greyed-out button says what it is waiting for on its own face: a
+            tooltip never shows on a phone. */}
+        <button className="btn btn-primary" disabled={busy || !canSubmit}>
+          {busy
+            ? 'Adding…'
+            : needsParent && !parentAnswered
+              ? 'Choose its game first'
+              : 'Add to wishlist'}
         </button>
         <button type="button" className="btn btn-quiet" onClick={onClose} disabled={busy}>
           Cancel

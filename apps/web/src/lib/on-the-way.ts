@@ -10,19 +10,9 @@ import type { WishlistEntry } from '@bgc/core';
  * the section starts shut and this line is the whole of it until tapped; it has
  * to say how much is behind it.
  *
- * Counts **rows** ("copies") because rows are what is underneath, and adds units
- * only when they differ — the same rule the wanted groups' headers follow.
- * "Pledges" are root games: a pledge arrives as a box holding a game and
- * everything filed under it, which is what the section groups by.
+ * Counts **rows**, because rows are what is underneath and what each pledge's
+ * own header counts, so the headers add up to this one.
  */
 export function onTheWayHeading(entries: readonly WishlistEntry[]): string {
-  const rows = entries.length;
-  const units = entries.reduce((sum, e) => sum + e.quantity, 0);
-  const pledges = new Set(entries.map((e) => e.rootGameId ?? e.itemId)).size;
-
-  let text =
-    `On the way · ${rows} ${rows === 1 ? 'copy' : 'copies'} across ` +
-    `${pledges} ${pledges === 1 ? 'pledge' : 'pledges'}`;
-  if (units !== rows) text += ` · ${units} units`;
-  return text;
+  return `On the way · ${entries.length}`;
 }

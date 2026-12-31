@@ -81,7 +81,7 @@ export function Arrivals({
   if (list.state === 'error') {
     return (
       <p className="muted small arrivals-failed">
-        Could not check what is still on preorder for this one.
+        Couldn&apos;t load pre-orders
       </p>
     );
   }
@@ -124,7 +124,7 @@ export function Arrivals({
         // still needs doing.
         setError((failures[0] as PromiseRejectedResult).reason);
         setProblem(
-          `${chosen.length - failures.length} of ${chosen.length} saved. The rest are still on preorder — nothing was lost, try again.`,
+          `${chosen.length - failures.length} of ${chosen.length} saved. Try the rest again.`,
         );
         setExcluded(new Set());
         refreshList();
@@ -153,24 +153,12 @@ export function Arrivals({
         )}
       </div>
 
-      {!open && (
-        <p className="muted small">
-          {arrivals.length === 1
-            ? 'One thing here is paid for and still on its way.'
-            : `${arrivals.length} things here are paid for and still on their way.`}{' '}
-          When the box turns up, this marks the lot of them owned at once.
-        </p>
-      )}
-
       {problem && <p className="scan-note">{problem}</p>}
       {error != null && <ErrorBox error={error} what="Could not mark those as arrived" />}
 
       {open && (
         <>
-          <p className="muted small">
-            Untick anything that did <strong>not</strong> turn up — a wave still to ship,
-            a stretch goal that is late. Unticked rows stay exactly as they are.
-          </p>
+          <h3>Untick anything missing</h3>
 
           {/* Said once, because it is one fact about the pledge rather than
               twenty-two facts about its contents. See `commonNote`. */}
@@ -375,13 +363,7 @@ function noteResidual(note: string | null, common: string | null): string | null
  * counted successes would read identically whether or not the unticking worked.
  */
 function summarise(marked: PreorderArrival[], heldBack: number): string {
+  if (heldBack > 0) return `${marked.length} now owned, ${heldBack} still coming.`;
   const only = marked.length === 1 ? marked[0] : undefined;
-  const took = only
-    ? `“${only.name}” has arrived and is now owned.`
-    : `${marked.length} things have arrived and are now owned.`;
-
-  if (heldBack === 0) return took;
-  return `${took} ${
-    heldBack === 1 ? 'One thing is' : `${heldBack} things are`
-  } still on preorder.`;
+  return only ? `“${only.name}” is now owned.` : `${marked.length} now owned.`;
 }

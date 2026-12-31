@@ -37,16 +37,14 @@ import { ErrorBox, Spinner } from './ui';
  */
 export function WishlistExpansions({
   itemId,
-  gameName,
   onAdded,
 }: {
   itemId: number;
-  gameName: string;
   /** So the wishlist behind this can refresh, and say what happened. */
   onAdded: (message: string) => void;
 }) {
   const [report, setReport] = useState<GameCompleteness | null>(null);
-  const [state, setState] = useState<'loading' | 'asking' | 'ready' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
@@ -63,7 +61,6 @@ export function WishlistExpansions({
         // "grab the expansions" half of the request, and it is the only reason
         // this panel is worth opening on a game added seconds ago.
         if (data.state === 'never_checked' && data.bggId != null) {
-          if (live) setState('asking');
           await api.backfillComponents({ itemId });
           if (!live) return;
           data = await api.completeness(itemId);
@@ -84,17 +81,7 @@ export function WishlistExpansions({
     };
   }, [itemId]);
 
-  if (state === 'loading' || state === 'asking') {
-    return (
-      <Spinner
-        label={
-          state === 'asking'
-            ? 'Asking BoardGameGeek what else exists…'
-            : 'Looking for expansions…'
-        }
-      />
-    );
-  }
+  if (state === 'loading') return <Spinner />;
 
   // Quiet on failure. This is a bonus offered after the thing the person came
   // for has already worked, and an error box about a lookup they did not ask
@@ -102,8 +89,7 @@ export function WishlistExpansions({
   if (state === 'error' || !report) {
     return (
       <p className="muted small">
-        Could not check what expansions exist for this one.{' '}
-        <Link to={`/items/${itemId}`}>Open the game</Link> to look again.
+        Couldn&apos;t load expansions. <Link to={`/items/${itemId}`}>Open the game</Link>
       </p>
     );
   }
@@ -116,7 +102,7 @@ export function WishlistExpansions({
     ⚠️ **And only rows the catalog has never heard of.** `outstanding` is
     everything not proven `held`, and a copy marked `wanted` is not held — so a
     component put on the wishlist a moment ago comes back in this very list,
-    with `matchedItemId` set and the note "Already on your wishlist". Left in,
+    with `matchedItemId` set and the note "On your wishlist". Left in,
     it is a ticked box that adds the same thing twice, and the second attempt
     fails on the unique BoardGameGeek id index. `AddComponent` on the
     completeness report drops its buttons on exactly this test, for exactly this
@@ -124,15 +110,7 @@ export function WishlistExpansions({
   */
   const offered = report.expansions.outstanding.filter((c) => c.matchedItemId == null);
 
-  if (report.state !== 'checked' || offered.length === 0) {
-    return (
-      <p className="muted small">
-        {report.bggId == null
-          ? 'Not matched to BoardGameGeek, so there is no expansion list to offer.'
-          : 'No expansions outstanding for this one.'}
-      </p>
-    );
-  }
+  if (report.state !== 'checked' || offered.length === 0) return null;
 
   const chosen = offered.filter((c) => picked.has(c.bggId));
   // Compared against what is *offered*, not against `picked.size`: a failed add
@@ -173,8 +151,8 @@ export function WishlistExpansions({
       if (done.length > 0) {
         onAdded(
           done.length === 1
-            ? `“${done[0]}” is on the wishlist too.`
-            : `${done.length} expansions of ${gameName} are on the wishlist too.`,
+            ? `“${done[0]}” added.`
+            : `${done.length} expansions added.`,
         );
       }
       if (failed.length > 0) {
@@ -209,11 +187,6 @@ export function WishlistExpansions({
 
       {open && (
         <>
-          <p className="muted small">
-            Tick anything you want as well. Nothing is ticked to start with —
-            adding a game is not the same as wanting everything made for it.
-          </p>
-
           {error != null && <ErrorBox error={error} what="Could not add all of those" />}
 
           <ul className="wishlist-expansions__list">
@@ -239,9 +212,7 @@ export function WishlistExpansions({
                 ? 'Adding…'
                 : chosen.length === 0
                   ? 'Nothing ticked'
-                  : chosen.length === 1
-                    ? 'Add it to the wishlist'
-                    : `Add ${chosen.length} to the wishlist`}
+                  : `Add ${chosen.length}`}
             </button>
 
             {/* One button that flips, rather than a Select-all beside a Clear.
@@ -286,8 +257,8 @@ function ExpansionRow({
         {component.yearPublished && (
           <span className="muted small">{component.yearPublished}</span>
         )}
-        {/* The report's own words for why this is not simply held — "Already on
-            your wishlist", "a name matched but no id agrees". Shown because it
+        {/* The report's own words for why this is not simply held — "On your
+            wishlist", "Maybe …". Shown because it
             is the difference between a thing worth ticking and one already
             dealt with. */}
         {component.note && <span className="wishlist-expansion__note">{component.note}</span>}

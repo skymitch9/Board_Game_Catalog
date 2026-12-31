@@ -53,8 +53,6 @@ export interface BuyLink {
   /** What the chip says. */
   label: string;
   kind: BuyLinkKind;
-  /** One line saying what this link is and what it is not. Shown on the row. */
-  note: string;
   /** Set when the publisher URL was borrowed from an ancestor — see `details.ts`. */
   fromName?: string;
 }
@@ -125,7 +123,6 @@ export const RETAILERS: readonly {
   name: string;
   /** Builds the shop's own search URL. `term` arrives already URI-encoded. */
   search: (term: string) => string;
-  note: string;
 }[] = [
   {
     // St. Louis, Missouri. The largest first-party hobby catalog of the three
@@ -135,16 +132,13 @@ export const RETAILERS: readonly {
     // `?search=`, not `?q=`. `?q=` answers 200 and quietly renders the home
     // page — verified in a browser, which is the only way to catch it.
     search: (term) => `https://www.miniaturemarket.com/search?search=${term}`,
-    note: 'US shop (Missouri), first-party stock. Searches their catalog for this name.',
   },
   {
     // Texas. First-party as well. Retailer round-ups single it out for
     // pre-orders, which matters on a list of things that are not out yet —
-    // ⚠️ that is reputation, not something checked here, and it is why the
-    // note below claims nothing about it.
+    // ⚠️ that is reputation, not something checked here.
     name: 'GameNerdz',
     search: (term) => `https://www.gamenerdz.com/search.php?search_query=${term}`,
-    note: 'US shop (Texas), first-party stock. Searches their catalog for this name.',
   },
   {
     // Amazon is fast to Arizona and it is where the owner's instinct went, so
@@ -156,7 +150,6 @@ export const RETAILERS: readonly {
     // in books and costumes.
     name: 'Amazon',
     search: (term) => `https://www.amazon.com/s?k=${term}&i=toys-and-games`,
-    note: 'Fast to Arizona, but a marketplace — the seller may be a reseller, not Amazon.',
   },
   {
     // Fitchburg, Wisconsin. Last of the US shops because its new-release
@@ -167,7 +160,6 @@ export const RETAILERS: readonly {
     // and `/Search?...` redirects to their "Search Tips" article. This is the
     // form their own search box produces.
     search: (term) => `https://www.nobleknight.com/Search-Results?zQuery=${term}`,
-    note: 'US shop (Wisconsin). Deals in used and out-of-print copies as well as new.',
   },
   {
     // Last, and honestly labelled. For an exclusive that was never sold at
@@ -176,7 +168,6 @@ export const RETAILERS: readonly {
     // least reliable thing on the list by a distance.
     name: 'eBay',
     search: (term) => `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_PrefLoc=1`,
-    note: 'Second-hand marketplace, US sellers only. Least reliable — check the seller.',
   },
 ];
 
@@ -279,17 +270,14 @@ export function buyLinksFor(subject: BuyLinkSubject): BuyLink[] {
       href: own,
       label: 'Publisher',
       kind: 'publisher',
-      note: "The publisher's own site. First party, and usually the only place an exclusive was sold.",
     });
   } else if (borrowed?.value) {
     links.push({
       href: borrowed.value,
       label: 'Publisher',
       kind: 'publisher',
-      // Named, because a playmat's publisher site is its game's publisher site
-      // and somebody about to spend money deserves to know whose page they are
-      // being sent to.
-      note: `The publisher of ${borrowed.fromName}. This row has no site of its own.`,
+      // Named (to a screen reader), because a playmat's publisher site is its
+      // game's publisher site.
       fromName: borrowed.fromName,
     });
   }
@@ -306,7 +294,6 @@ export function buyLinksFor(subject: BuyLinkSubject): BuyLink[] {
         // drawn dashed for exactly this reason.
         label: `Pledge manager (${host.label})`,
         kind: 'late-pledge',
-        note: 'A pledge manager. It may still take orders or it may be closed — the page says which.',
       });
     }
   }
@@ -318,7 +305,6 @@ export function buyLinksFor(subject: BuyLinkSubject): BuyLink[] {
         href: shop.search(term),
         label: shop.name,
         kind: 'search',
-        note: shop.note,
       });
     }
   }

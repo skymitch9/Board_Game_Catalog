@@ -177,7 +177,7 @@ export function WishlistPage({ me }: { me: MeResponse }) {
       // makes. Nothing about buying a game is special enough to deserve its own
       // endpoint, and a second write path is a second one to keep correct.
       await api.updateCopy(entry.copyId, { status: 'owned' });
-      setNotice(`“${entry.name}” is now marked as owned.`);
+      setNotice(`“${entry.name}” is now owned.`);
       refresh();
     } catch (err) {
       setError(err);
@@ -209,7 +209,7 @@ export function WishlistPage({ me }: { me: MeResponse }) {
     setErrorWhat('Could not take that off the wishlist');
     try {
       await api.deleteCopy(entry.copyId);
-      setNotice(`“${entry.name}” is off the wishlist.`);
+      setNotice(`“${entry.name}” removed.`);
       refresh();
     } catch (err) {
       setError(err);
@@ -231,7 +231,7 @@ export function WishlistPage({ me }: { me: MeResponse }) {
     setErrorWhat('Could not mark that as arrived');
     try {
       await api.updateCopy(entry.copyId, { status: 'owned' });
-      setNotice(`“${entry.name}” has arrived and is now owned.`);
+      setNotice(`“${entry.name}” is now owned.`);
       refresh();
     } catch (err) {
       setError(err);
@@ -245,14 +245,7 @@ export function WishlistPage({ me }: { me: MeResponse }) {
       <header className="page-head">
         <div>
           <h1>Wishlist</h1>
-          <p className="subtitle">
-            {state.state === 'ok'
-              ? entries.length === 0
-                ? 'Nothing on the list'
-                : `${entries.length} game${entries.length === 1 ? '' : 's'} wanted · ` +
-                  `${groups.length} ${groups.length === 1 ? 'game' : 'games'}`
-              : 'Games we want but do not have'}
-          </p>
+          {entries.length > 0 && <p className="subtitle">{entries.length} wanted</p>}
         </div>
         <div className="head-actions">
           {/* First in the row, and the only primary button on the screen. The
@@ -288,7 +281,7 @@ export function WishlistPage({ me }: { me: MeResponse }) {
       {notice && <p className="lookup-filled">{notice}</p>}
       {error != null && <ErrorBox error={error} what={errorWhat} />}
 
-      {state.state === 'loading' && <Spinner label="Loading the wishlist…" />}
+      {state.state === 'loading' && <Spinner />}
       {state.state === 'error' && (
         <ErrorBox error={state.error} what="Could not load the wishlist" />
       )}
@@ -307,7 +300,6 @@ export function WishlistPage({ me }: { me: MeResponse }) {
           >
             <span className="item-head-text">
               <span className="item-name">{onTheWayHeading(onTheWay)}</span>
-              <span className="item-sub">Paid for and waiting for the post — open to mark arrivals</span>
             </span>
             <span className="children-toggle__caret" aria-hidden="true" data-open={onTheWayOpen}>
               ▸
@@ -386,33 +378,11 @@ export function WishlistPage({ me }: { me: MeResponse }) {
       )}
 
       {state.state === 'ok' && entries.length === 0 && (
-        <EmptyState title="Nothing wanted yet">
-          {/* The "a game lands here when one of its copies has the status
-              wanted…" paragraph was cut 2026-09-07 (audit item 148) — the data
-              model explained to the reader. The button below is the answer. */}
-          {/* The page's own door, not a link to `/scan`. Sending somebody to
-              the scanner to record something they do not have yet was always
-              the wrong direction — that page is for boxes in your hand. */}
-          {canSuggest && !adding && (
-            <p className="muted">
-              <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
-                + Add something
-              </button>
-            </p>
-          )}
-        </EmptyState>
+        <EmptyState title="Nothing wanted yet" />
       )}
 
       {state.state === 'ok' && entries.length > 0 && (
         <>
-          {/* Said once, at the top, rather than on each of twenty-five rows. A
-              shop link is a search and the page has to say so somewhere; the
-              place that costs least is here. */}
-          <p className="muted small wishlist-legend">
-            Shop links search that shop for the item&rsquo;s name — most of this list was
-            crowdfunded and never sold at retail, so an empty result is a real answer.
-          </p>
-
           <div className="item-list">
             {groups.map((group) => {
               const open = isOpen(group);
@@ -610,7 +580,6 @@ function BuyLinks({ entry }: { entry: WishlistEntry }) {
           href={link.href}
           target="_blank"
           rel="noreferrer noopener"
-          title={link.note}
           aria-label={labelFor(link, entry.name)}
         >
           {link.kind === 'search' && (
@@ -627,6 +596,6 @@ function BuyLinks({ entry }: { entry: WishlistEntry }) {
 
 /** The chip's text is short; what a screen reader gets is not. */
 function labelFor(link: BuyLink, name: string): string {
-  if (link.kind === 'search') return `Search ${link.label} for ${name}. ${link.note}`;
-  return `${link.label}. ${link.note}`;
+  if (link.kind === 'search') return `Search ${link.label} for ${name}`;
+  return link.fromName ? `${link.label} of ${link.fromName}` : link.label;
 }

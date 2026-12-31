@@ -36,26 +36,12 @@ function row(copyId: number, rootGameId: number, quantity = 1): WishlistEntry {
 }
 
 describe('onTheWayHeading', () => {
-  it('counts rows as copies and root games as pledges', () => {
-    assert.equal(
-      onTheWayHeading([row(1, 7), row(2, 7), row(3, 8)]),
-      'On the way · 3 copies across 2 pledges',
-    );
+  it('counts every row behind the shut header, whatever pledge it belongs to', () => {
+    assert.equal(onTheWayHeading([row(1, 7), row(2, 7), row(3, 8)]), 'On the way · 3');
+    assert.equal(onTheWayHeading([row(1, 7)]), 'On the way · 1');
   });
 
-  it('adds units only when they differ from rows', () => {
-    assert.equal(
-      onTheWayHeading([row(1, 7, 3), row(2, 8)]),
-      'On the way · 2 copies across 2 pledges · 4 units',
-    );
-  });
-
-  it('is singular for one of each', () => {
-    assert.equal(onTheWayHeading([row(1, 7)]), 'On the way · 1 copy across 1 pledge');
-  });
-
-  it('a row with no root counts as its own pledge', () => {
-    const lone = { ...row(1, 7), rootGameId: null };
-    assert.equal(onTheWayHeading([lone, row(2, 7)]), 'On the way · 2 copies across 2 pledges');
+  it('counts rows, not units, so the pledge headers inside add up to it', () => {
+    assert.equal(onTheWayHeading([row(1, 7, 3), row(2, 8)]), 'On the way · 2');
   });
 });
