@@ -13,6 +13,7 @@ import { useAsync, useDebounced } from '../hooks';
 import { Link } from '../router';
 import { ErrorBox, Field } from './ui';
 import { EMPTY_DETAILS, ItemDetailFields, detailsToInput, type ItemDetails } from './ItemForm';
+import { ItemPicker, forgetItemNames, type PickedItem } from './ItemPicker';
 import { KIND_LABEL } from './ItemTree';
 
 /**
@@ -55,6 +56,11 @@ export function QuickAdd({
 }) {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<ItemKind>(parentId ? 'expansion' : 'base');
+  /**
+   * Which game this belongs to, when the host has not already said. Kept
+   * between saves, like the type: a stack of expansions is usually one game's.
+   */
+  const [parent, setParent] = useState<PickedItem | null>(null);
   const [year, setYear] = useState('');
   const [status, setStatus] = useState<CopyStatus>('owned');
   const [quantity, setQuantity] = useState('1');
@@ -105,7 +111,7 @@ export function QuickAdd({
       const { item } = await api.createItem({
         name: trimmed,
         kind,
-        parentItemId: kind === 'base' ? null : (parentId ?? null),
+        parentItemId: kind === 'base' ? null : (parentId ?? parent?.id ?? null),
         yearPublished: year.trim() === '' ? null : Number(year),
         ...detailsToInput(details),
       });
@@ -122,6 +128,8 @@ export function QuickAdd({
         });
       }
 
+      // The game just added may be the one the next box belongs to.
+      forgetItemNames();
       setAdded((prev) => [{ id: item.id, name: item.name }, ...prev].slice(0, 8));
       // Keep status and quantity; everything describing the game itself is
       // cleared, or the last box's publisher would be stamped on the next one.
@@ -179,6 +187,15 @@ export function QuickAdd({
           />
         </Field>
       </div>
+
+      {/* A div, not `Field`: a <label> around the picker sends every click on a
+          suggestion back to the text box (see `ItemForm`). */}
+      {kind !== 'base' && !parentId && (
+        <div className="field">
+          <span className="field-label">Part of</span>
+          <ItemPicker value={parent} onPick={setParent} placeholder="Which game?" />
+        </div>
+      )}
 
       {suggestion && (
         <Suggestion
