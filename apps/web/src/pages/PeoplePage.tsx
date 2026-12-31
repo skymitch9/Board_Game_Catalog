@@ -1,27 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { MeResponse, Role } from '@bgc/core';
+import type { MeResponse } from '@bgc/core';
 import { api } from '../api';
 import { useAsync } from '../hooks';
 import { Badge, ErrorBox, Spinner } from '../components/ui';
-
-/**
- * Six rungs since the 2026-08-16 role redesign, `pending` a status rather than
- * a rung — see `ROLE_LADDER` in `packages/core/src/constants.ts`. Kept as the
- * role badge's tooltip — informational, not a control, so it survived the
- * read-only rewrite below.
- */
-const ROLE_BLURB: Record<Role, string> = {
-  owner: 'Everything an admin can do, plus granting the admin role itself.',
-  admin:
-    'Everything a moderator can do, plus approving people and changing roles — but never up to admin or owner.',
-  moderator:
-    'Can add, edit and delete anything in the catalog, including research runs and photo scans. Cannot change anyone’s role.',
-  contributor:
-    'Can add, edit and delete catalog items and curate the wishlist, and can scan barcodes (free). Cannot photo-scan, run research, or change roles.',
-  member: 'Can browse the collection, leave ratings, and suggest things for the wishlist.',
-  guest: 'Can browse the collection. Cannot rate it, suggest to the wishlist, or change anything.',
-  pending: 'Signed in, but sees nothing until you let them in.',
-};
 
 /**
  * The guest list — READ-ONLY. Cloudflare Access lets anyone authenticate;
@@ -89,29 +70,20 @@ export function PeoplePage({
         </div>
       </header>
 
-      {/* The one write path left. Prominent on purpose: this used to be a page
-          full of buttons, and it is now a page with none — the reason has to
-          be right where the buttons used to be, not buried below the list. */}
+      {/* The one write path left, right where the buttons used to be. */}
       <div className="card pending-callout">
         <strong>
           <a href="https://heygabi.ai/admin" target="_blank" rel="noreferrer">
-            Manage roles at heygabi.ai/admin →
+            Manage people →
           </a>
         </strong>
-        <span className="muted">
-          This page is read-only. Approving people, changing a role, or revoking one all happen
-          there now.
-        </span>
       </div>
 
       {pending.length > 0 && (
         <div className="card pending-callout">
           <strong>
-            {pending.length} {pending.length === 1 ? 'person is' : 'people are'} waiting
+            {pending.length} waiting for approval
           </strong>
-          <span className="muted">
-            They&apos;ve signed in and are seeing a holding screen until you decide.
-          </span>
         </div>
       )}
 
@@ -134,7 +106,7 @@ export function PeoplePage({
                 target="_blank"
                 rel="noreferrer"
               >
-                Estate admin →
+                Manage →
               </a>
             </div>
             {/* `guest` (née `viewer`) gets its own tone rather than falling
@@ -144,27 +116,23 @@ export function PeoplePage({
 
                 `owner`, `admin`, `moderator` and `contributor` share the
                 "owned" tone deliberately: all four can touch the catalog
-                (`editCatalog` is contributor+), and the finer distinctions
-                between them — who can manage users, who can photo-scan — are
-                spelled out in `ROLE_BLURB` rather than in a fifth colour. */}
-            <span title={ROLE_BLURB[u.role]}>
-              <Badge
-                tone={
-                  u.role === 'owner' ||
-                  u.role === 'admin' ||
-                  u.role === 'moderator' ||
-                  u.role === 'contributor'
-                    ? 'owned'
-                    : u.role === 'member'
-                      ? 'lent'
-                      : u.role === 'guest'
-                        ? 'preordered'
-                        : 'wanted'
-                }
-              >
-                {u.role}
-              </Badge>
-            </span>
+                (`editCatalog` is contributor+). */}
+            <Badge
+              tone={
+                u.role === 'owner' ||
+                u.role === 'admin' ||
+                u.role === 'moderator' ||
+                u.role === 'contributor'
+                  ? 'owned'
+                  : u.role === 'member'
+                    ? 'lent'
+                    : u.role === 'guest'
+                      ? 'preordered'
+                      : 'wanted'
+              }
+            >
+              {u.role}
+            </Badge>
             {u.email === me.email && <span className="muted small">that&apos;s you</span>}
           </li>
         ))}
@@ -183,9 +151,8 @@ export function PeoplePage({
  * returns something odd, the first question is "is that a fresh answer or a
  * remembered one?" and there was no way to tell or to reset it.
  *
- * Deliberately reassuring about scope. None of this is catalog data — clearing
- * it costs a repeat lookup and nothing else — and the copy says so, because a
- * "Clear" button next to your collection should explain what it will not touch.
+ * None of this is catalog data: clearing it costs a repeat lookup and nothing
+ * else. The names on the buttons say "lookups" so nobody has to wonder.
  */
 function CachePanel() {
   const [stats, refresh] = useAsync(() => api.cache(), []);
@@ -193,13 +160,13 @@ function CachePanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  async function clear(target: 'all' | 'lookups', label: string) {
+  async function clear(target: 'all' | 'lookups') {
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
       const res = await api.clearCache(target);
-      setMessage(`Cleared ${res.removed} ${label} ${res.removed === 1 ? 'entry' : 'entries'}.`);
+      setMessage(`Cleared ${res.removed}.`);
       refresh();
     } catch (err) {
       setError(err);
@@ -211,18 +178,11 @@ function CachePanel() {
   return (
     <section className="card">
       <div className="section-head">
-        <h2>Lookup cache</h2>
+        <h2>Past lookups</h2>
       </div>
 
-      <p className="muted">
-        What we have already asked GameUPC, UPCitemdb and Claude, so a repeat scan
-        does not pay for the same answer twice. <strong>None of this is your
-        collection</strong> — clearing it only means the next scan looks things up
-        again.
-      </p>
-
-      {stats.state === 'loading' && <Spinner label="Reading cache…" />}
-      {stats.state === 'error' && <ErrorBox error={stats.error} what="Cache" />}
+      {stats.state === 'loading' && <Spinner />}
+      {stats.state === 'error' && <ErrorBox error={stats.error} what="Couldn't load" />}
 
       {stats.state === 'ok' && (
         <>
@@ -234,23 +194,19 @@ function CachePanel() {
               <strong>{stats.data.stats.barcodes}</strong> barcodes
             </li>
           </ul>
-          {stats.data.stats.oldest && (
-            <p className="muted">Oldest entry: {stats.data.stats.oldest}</p>
-          )}
-
           <div className="cache-actions">
-            <button type="button" disabled={busy} onClick={() => clear('lookups', 'lookup')}>
+            <button type="button" disabled={busy} onClick={() => clear('lookups')}>
               Clear lookups
             </button>
-            <button type="button" disabled={busy} onClick={() => clear('all', 'cache')}>
-              Clear everything
+            <button type="button" disabled={busy} onClick={() => clear('all')}>
+              Clear all lookups
             </button>
           </div>
         </>
       )}
 
       {message && <p className="muted">{message}</p>}
-      {error != null && <ErrorBox error={error} what="Could not clear the cache" />}
+      {error != null && <ErrorBox error={error} what="Couldn't clear" />}
     </section>
   );
 }

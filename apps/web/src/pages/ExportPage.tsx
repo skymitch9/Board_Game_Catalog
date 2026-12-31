@@ -23,27 +23,19 @@ import { ErrorBox, Spinner } from '../components/ui';
 export function ExportPage() {
   const [meta] = useAsync(() => api.meta(), []);
 
-  if (meta.state === 'loading') return <Spinner label="Counting what there is to export…" />;
-  if (meta.state === 'error') {
-    return <ErrorBox error={meta.error} what="Could not work out what there is to export" />;
-  }
+  if (meta.state === 'loading') return <Spinner />;
+  if (meta.state === 'error') return <ErrorBox error={meta.error} what="Couldn't load" />;
 
-  const stats = meta.data.stats;
   // An export of nothing is a file that proves nothing. Say so rather than
-  // handing over an empty spreadsheet — the old links hid themselves here, and
-  // a page that renders as a blank is worse than one that explains itself.
-  const empty = stats.totalItems === 0;
+  // handing over an empty spreadsheet.
+  const empty = meta.data.stats.totalItems === 0;
 
   return (
     <>
       <header className="page-head">
         <div>
           <h1>Export</h1>
-          <p className="subtitle">
-            {empty
-              ? 'Nothing in the catalog yet, so there is nothing to take away.'
-              : `Everything, in one file — ${stats.totalItems} items and ${stats.ownedCopies} owned copies as of right now.`}
-          </p>
+          {empty && <p className="subtitle">Nothing to export yet</p>}
         </div>
       </header>
 
@@ -51,17 +43,9 @@ export function ExportPage() {
         <>
           <section className="card export-option">
             <div className="grow">
-              <h2>Spreadsheet</h2>
-              {/* "flattened view, not the whole database" is an HONESTY MARKER
-                  and stays: it is the only thing stopping this file being used
-                  as a backup. The 2026-08-17 trim (owner's estate-wide order)
-                  dropped the use-cases and the Excel/Numbers/Sheets line — a
-                  .csv download needs no introduction. */}
-              <p className="muted small">
-                One row per copy, with the game it belongs to named beside it. A{' '}
-                <strong>flattened view</strong>, not the whole database: ratings, editions
-                and the shape of the tree are not in it.
-              </p>
+              {/* The brackets are the only thing stopping this file being
+                  kept as the backup. */}
+              <h2>Spreadsheet (not a backup)</h2>
             </div>
             {/* A plain anchor, not a Link: the router must not intercept it, and
                 `download` is what turns a response into a file rather than a
@@ -74,27 +58,16 @@ export function ExportPage() {
           <section className="card export-option">
             <div className="grow">
               <h2>Backup</h2>
-              {/* Trimmed 2026-08-17 (owner's estate-wide order). The dropped
-                  half enumerated the tables; that inventory's home of record is
-                  migrations/. The schema stamp stays — it is the fact that
-                  decides whether a restore is safe. */}
+              {/* Owner decision 20 (2026-12-31): stays until the file holds
+                  item_relations and item_aliases too, then goes. */}
               <p className="muted small">
-                Every row of every table, with the schema version stamped on it. This is the
-                one to keep if you ever want to <strong>rebuild the catalog</strong>.
+                Not everything: links between games and other names are missing.
               </p>
             </div>
             <a className="btn" href="/api/export.json" download>
               Download JSON
             </a>
           </section>
-
-          {/* The privacy claim is a thing the reader cannot check for himself,
-              so it stays whole. Only the "current as of that moment"
-              restatement went in the 2026-08-17 trim. */}
-          <p className="muted small">
-            Generated when you press the button. Nothing is stored on the server and nothing
-            is sent anywhere — the download goes straight to this device.
-          </p>
         </>
       )}
     </>
