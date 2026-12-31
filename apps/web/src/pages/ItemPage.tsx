@@ -36,6 +36,7 @@ import {
   ErrorBox,
   Spinner,
 } from '../components/ui';
+import { KEEP_PAGE_OPEN, priceRange, savedFailure } from '../lib/web-search';
 
 export function ItemPage({
   id,
@@ -151,7 +152,7 @@ export function ItemPage({
             <ConfirmButton
               confirmLabel={
                 item.children.length > 0
-                  ? `Delete and ${item.children.length} child item(s)?`
+                  ? 'Delete this and everything inside it?'
                   : 'Really delete?'
               }
               onConfirm={async () => {
@@ -372,11 +373,6 @@ function Shelf({
           <ul className="copy-list">
             <li className="copy copy--empty">
               <Badge tone="neutral">not on your shelf</Badge>
-              <span className="copy-facts">
-                {canEdit
-                  ? 'No copy recorded yet — add one to say you hold it, or mark it wanted.'
-                  : 'No copy recorded yet.'}
-              </span>
             </li>
           </ul>
         )
@@ -407,7 +403,7 @@ function GoneCopies({
   return (
     <details className="gone-copies">
       <summary>
-        {copies.length === 1 ? '1 copy no longer ours' : `${copies.length} copies no longer ours`}
+        {copies.length} gone
       </summary>
       <ul className="copy-list">
         {copies.map((copy) => (
@@ -512,9 +508,7 @@ function ChildSections({
           )}
 
           {expansions.length === 0 ? (
-            <p className="muted">
-              No expansions filed under this{canEdit ? ' — add one to fold it into this game.' : '.'}
-            </p>
+            <p className="muted">None yet</p>
           ) : (
             <ul className="expansion-grid">
               {expansions.map((child) => (
@@ -563,10 +557,7 @@ function ChildSections({
           )}
 
           {extras.length === 0 ? (
-            <p className="muted">
-              Nothing else filed under this
-              {canEdit ? ' — accessories, promos, sleeves, inserts and upgrades go here.' : '.'}
-            </p>
+            <p className="muted">None yet</p>
           ) : (
             <ul className="child-list">
               {extras.map((child) => (
@@ -660,7 +651,7 @@ export function NotFoundPage() {
   return (
     <EmptyState title="No such page">
       <p className="muted">
-        <Link to="/">Back to the collection</Link>
+        <Link to="/">Collection</Link>
       </p>
     </EmptyState>
   );
@@ -772,6 +763,8 @@ function LookupDetails({
   canResearch: boolean;
 }) {
   const [busy, setBusy] = useState(false);
+  /** A paid search is out. `busy` covers the free lookup as well. */
+  const [searching, setSearching] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -798,15 +791,11 @@ function LookupDetails({
       const best = candidates[0];
 
       if (!best) {
-        setNote(
-          `No match for “${item.name}”. Photographing the box reads more off it than a name search can.`,
-        );
+        setNote('No match found.');
         return;
       }
       if (!isTrustedMatch(best.name, item.name)) {
-        setNote(
-          `The closest thing found was “${best.name}”, which is different enough that nothing was changed.`,
-        );
+        setNote(`Only found “${best.name}”. Nothing changed.`);
         return;
       }
 
@@ -822,7 +811,7 @@ function LookupDetails({
       }
 
       if (filled.length === 0) {
-        setNote(`“${best.name}” was found, but it knew nothing we were missing.`);
+        setNote('Nothing new found.');
         return;
       }
 
@@ -844,31 +833,28 @@ function LookupDetails({
    * publisher — the free sources carry none at all, which is why a scanned
    * collection has an empty publisher on every game.
    *
-   * The lookup itself runs on the server, so this waits on a run rather than on
-   * a request. Leaving the page mid-wait no longer throws the answer away — the
-   * run finishes, the item is filled in, and reopening it shows the result.
+   * ⚠️ The page has to stay open while it runs: the server gets about thirty
+   * seconds after a page closes, and half of these take longer. `searching` is
+   * what puts that on screen, and only for as long as it is true.
    */
   async function runWeb() {
     setBusy(true);
+    setSearching(true);
     setError(null);
     setNote(null);
     try {
       const { run } = await api.startItemDetails(item.id);
-      setNote(
-        'Searching the web. This takes up to a minute — you can leave this page, it carries on.',
-      );
-
       const finished = await waitForDetailsRun(item.id, run.id);
       if (!finished) {
-        setNote('Still searching. It carries on without this page — look again shortly.');
+        setNote('Still searching. Check back shortly.');
         return;
       }
       if (finished.status === 'error') {
-        setNote(finished.errorMessage ?? 'The lookup failed.');
+        setNote(savedFailure(finished.errorMessage, 'Lookup failed. Try again.'));
         return;
       }
       if (finished.filled.length === 0) {
-        setNote(finished.detail ?? 'Nothing new was found on the web either.');
+        setNote(finished.detail ?? 'Nothing new found.');
         return;
       }
       onFilled(`Filled in ${inWords(finished.filled)} from the web.`);
@@ -876,6 +862,7 @@ function LookupDetails({
       setError(err);
     } finally {
       setBusy(false);
+      setSearching(false);
     }
   }
 
@@ -884,26 +871,10 @@ function LookupDetails({
   return (
     <section className="card lookup-fill">
       <div className="lookup-fill__row">
-        <div className="grow">
-          {gaps.length > 0 ? (
-            <>
-              <strong>No {inWords(gaps)} recorded</strong>
-              {/* The single home of the fill-only-blanks fact as of 2026-09-07
-                  (audit item 141). The two copies that restated it — the
-                  paragraph under "Nothing more is expected of this one" just
-                  below, and `DetailsQueuePage.tsx:200` — were cut with it. */}
-              <p className="muted small">
-                Only blanks are filled. The paid web search is the only thing that finds
-                a publisher.
-              </p>
-            </>
-          ) : (
-            <strong>Nothing more is expected of this one</strong>
-          )}
-        </div>
+        {gaps.length > 0 && <strong className="grow">No {inWords(gaps)} recorded</strong>}
         <div className="lookup-fill__actions">
           <button type="button" className="btn" disabled={busy} onClick={() => void run()}>
-            {busy ? 'Looking…' : 'Free lookup'}
+            {busy ? 'Looking…' : 'Look up (free)'}
           </button>
           {canResearch && (
             <button
@@ -912,12 +883,13 @@ function LookupDetails({
               disabled={busy}
               onClick={() => void runWeb()}
             >
-              Search the web
+              Search web ({priceRange()})
             </button>
           )}
         </div>
       </div>
 
+      {searching && <p role="status">{KEEP_PAGE_OPEN}</p>}
       {note && <p className="scan-note">{note}</p>}
       {error != null && <ErrorBox error={error} what="Could not look that up" />}
     </section>
@@ -1061,12 +1033,7 @@ function RelatedGames({
       )}
 
       {linked.length === 0 && !adding ? (
-        <p className="muted">
-          No linked games
-          {canEdit
-            ? ' — link standalone games that play together, or file this one under the game it belongs to.'
-            : '.'}
-        </p>
+        <p className="muted">None yet</p>
       ) : (
         /* No unlink button here on purpose. Easy to add, hard to break: a
            stray tap on a × beside a game you were about to open should not
@@ -1164,8 +1131,8 @@ function campaignLabel(url: string): string {
  * is no reason to leak where the click came from.
  */
 function ExternalLinks({ item }: { item: ItemDetail }) {
-  const links: { href: string; label: string; title?: string }[] = [];
-  const { publisherUrl, from } = resolvePublisher(item);
+  const links: { href: string; label: string }[] = [];
+  const { publisherUrl } = resolvePublisher(item);
 
   if (item.bggId != null) {
     links.push({
@@ -1174,14 +1141,7 @@ function ExternalLinks({ item }: { item: ItemDetail }) {
     });
   }
   if (publisherUrl) {
-    // Titled, not relabelled: it is still the publisher's site, and a link that
-    // read "Publisher (from Dice Throne Vanguard)" would say in the busiest row
-    // on the page what the subtitle already says one line above.
-    links.push({
-      href: publisherUrl,
-      label: 'Publisher',
-      ...(isBlank(item.publisherUrl) && from ? { title: `From ${from.fromName}` } : {}),
-    });
+    links.push({ href: publisherUrl, label: 'Publisher' });
   }
   /*
     Where this pledge came from, which is not where the publisher lives — an
@@ -1198,7 +1158,7 @@ function ExternalLinks({ item }: { item: ItemDetail }) {
   return (
     <p className="external-links">
       {links.map((l) => (
-        <a key={l.href} href={l.href} target="_blank" rel="noreferrer noopener" title={l.title}>
+        <a key={l.href} href={l.href} target="_blank" rel="noreferrer noopener">
           {l.label} ↗
         </a>
       ))}

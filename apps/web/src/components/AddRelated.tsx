@@ -43,17 +43,9 @@ type Action = `nest:${ItemKind}` | RelationType;
 const isNest = (a: Action): a is `nest:${ItemKind}` => a.startsWith('nest:');
 const nestKind = (a: Action): ItemKind => a.slice('nest:'.length) as ItemKind;
 
-/**
- * Where a chosen thing came from. `typed` is the fourth: a name that answers to
- * nothing in any list, which is the ordinary state of an expansion nobody has
- * catalogued and BoardGameGeek has never heard of.
- */
-type ChosenSource = 'catalog' | 'component' | 'lookup' | 'typed';
-
 /** The thing the panel is about to do something with, whatever named it. */
 interface Chosen {
   name: string;
-  source: ChosenSource;
   /** Known only when the catalog itself supplied it, or a component matched. */
   itemId: number | null;
   bggId: number | null;
@@ -139,11 +131,11 @@ async function resolve(chosen: Chosen, parentId: number): Promise<Resolution> {
   return { state: 'elsewhere', row, parentName: parentName ?? `item ${row.parentItemId}` };
 }
 
-/** Everything the picker can offer beyond the catalog, and why it is thin. */
+/** Everything the picker can offer beyond the catalog. */
 interface Offers {
   items: OfferedItem[];
-  /** Said out loud when BoardGameGeek contributed nothing, rather than hidden. */
-  componentNote: string | null;
+  /** The list could not be read — not the same as a list with nothing on it. */
+  failed: boolean;
 }
 
 function componentToOffer(c: ComponentStatus): OfferedItem {
@@ -167,11 +159,9 @@ function componentToOffer(c: ComponentStatus): OfferedItem {
  * BoardGameGeek call is made from here, for the same reason the report itself
  * never makes one.
  *
- * Every reason the list can be empty still gets its own sentence. A picker that
- * simply showed nothing would be indistinguishable from a game that genuinely
- * has no expansions, which is the misreading this feature exists to prevent
- * everywhere else — and the reasons did not stop mattering when the data
- * arrived: a game with no `bgg_id` has 525 catalog-wide company.
+ * Only a failed read is said out loud. Why a list came back empty changes
+ * nothing about what to do next, so those four sentences were cut (owner order,
+ * 2026-12-31); "What else exists" on the game's page still tells them apart.
  *
  * (This once warned that `game_component` was empty catalog-wide. Verified
  * against production 2026-08-08: **1,437 components across 139 games, all 139
@@ -190,39 +180,19 @@ async function loadComponents(itemId: number): Promise<Offers> {
   try {
     report = await api.completeness(itemId);
   } catch {
-    return { items: [], componentNote: 'BoardGameGeek’s list could not be read just now.' };
+    return { items: [], failed: true };
   }
 
-  if (report.state === 'not_on_bgg') {
-    return {
-      items: [],
-      componentNote:
-        'This game has no BoardGameGeek id, so there is no official list of what exists for it.',
-    };
-  }
-  if (report.state === 'never_checked') {
-    return {
-      items: [],
-      componentNote:
-        'BoardGameGeek has not been asked what exists for this game yet — “What else exists” on the base game’s page has a Check now button.',
-    };
-  }
-  if (report.state === 'not_found') {
-    return {
-      items: [],
-      componentNote: `BoardGameGeek returned nothing for id ${report.bggId}, so there is no list to offer.`,
-    };
+  if (
+    report.state === 'not_on_bgg' ||
+    report.state === 'never_checked' ||
+    report.state === 'not_found'
+  ) {
+    return { items: [], failed: false };
   }
 
   const outstanding = [...report.expansions.outstanding, ...report.accessories.outstanding];
-  if (outstanding.length === 0) {
-    return {
-      items: [],
-      componentNote:
-        'BoardGameGeek lists nothing official and buyable for this game that you do not already have — promos and third-party items are on the game’s page, under “What else exists”.',
-    };
-  }
-  return { items: outstanding.map(componentToOffer), componentNote: null };
+  return { items: outstanding.map(componentToOffer), failed: false };
 }
 
 /**
@@ -266,7 +236,7 @@ async function loadOffers(item: ItemDetail): Promise<Offers> {
     loadComponents(item.id),
     loadGuesses(item.name),
   ]);
-  return { items: [...components.items, ...guesses], componentNote: components.componentNote };
+  return { items: [...components.items, ...guesses], failed: components.failed };
 }
 
 /**
@@ -328,7 +298,6 @@ export function AddRelatedPanel({
   const [markOwned, setMarkOwned] = useState(true);
 
   const offered = offers.state === 'ok' ? offers.data.items : [];
-  const componentNote = offers.state === 'ok' ? offers.data.componentNote : null;
 
   /** Choosing is what triggers the catalog check; nothing else does. */
   function pick(next: Chosen | null) {
@@ -388,31 +357,25 @@ export function AddRelatedPanel({
       if (!nesting) {
         await api.addRelation(item.id, { toItemId: created.id, relation: action });
       }
-      return nesting
-        ? `Added “${created.name}” as ${aOrAn(nestKind(action))} of ${item.name}.`
-        : `Added “${created.name}” and linked it — ${RELATION_LABEL[action].toLowerCase()}.`;
+      return nesting ? `Added “${created.name}”.` : `Added and linked “${created.name}”.`;
     });
 
   /** It exists already: move the row rather than making a second one. */
-  const nestExisting = (row: Item, from: string | null) =>
+  const nestExisting = (row: Item) =>
     run(async () => {
       await api.updateItem(row.id, { kind: nestKind(action), parentItemId: item.id });
-      return from
-        ? `Moved “${row.name}” out of ${from} and filed it under ${item.name}.`
-        : `Filed “${row.name}” under ${item.name}. Nothing new was created.`;
+      return `Moved “${row.name}” here.`;
     });
 
   const linkExisting = (row: Item) =>
     run(async () => {
       await api.addRelation(item.id, { toItemId: row.id, relation: action as RelationType });
-      return `Linked “${row.name}” — ${RELATION_LABEL[action as RelationType].toLowerCase()}.`;
+      return `Linked “${row.name}”.`;
     });
 
   /** The catalog row the outcome is about, or null when there isn't one yet. */
   const row = resolution && resolution.state !== 'new' ? resolution.row : null;
-  const alreadyLinked = row
-    ? (item.relatedItems.find((r) => r.itemId === row.id) ?? null)
-    : null;
+  const alreadyLinked = row != null && item.relatedItems.some((r) => r.itemId === row.id);
 
   return (
     <form className="relation-add add-related" onSubmit={(e) => e.preventDefault()}>
@@ -425,7 +388,6 @@ export function AddRelatedPanel({
               p
                 ? {
                     name: p.name,
-                    source: 'catalog',
                     itemId: p.id,
                     bggId: null,
                     yearPublished: null,
@@ -440,7 +402,6 @@ export function AddRelatedPanel({
               o
                 ? {
                     name: o.name,
-                    source: o.source,
                     // A component matched by BoardGameGeek id already knows
                     // which row it is; that beats anything a name can prove.
                     itemId: o.matchedItemId ?? null,
@@ -456,15 +417,11 @@ export function AddRelatedPanel({
           offerWhenEmpty
           onQueryChange={setTyped}
           excludeId={item.id}
-          placeholder={
-            offers.state === 'loading'
-              ? 'Looking up what exists…'
-              : 'Which one? Click here for suggestions, or type a name'
-          }
+          placeholder={offers.state === 'loading' ? 'Loading…' : 'Search or type a name'}
           autoFocus
           emptyHint={
             <>
-              Nothing known answers to that.
+              No match.
               <button
                 type="button"
                 className="btn btn-quiet btn-inline"
@@ -472,7 +429,6 @@ export function AddRelatedPanel({
                   setPicked(null);
                   pick({
                     name: typed.trim(),
-                    source: 'typed',
                     itemId: null,
                     bggId: null,
                     yearPublished: null,
@@ -481,7 +437,7 @@ export function AddRelatedPanel({
                   });
                 }}
               >
-                Use “{typed.trim()}” anyway
+                Add “{typed.trim()}”
               </button>
             </>
           }
@@ -496,17 +452,17 @@ export function AddRelatedPanel({
           {/* Grouped because the two halves do genuinely different things, and a
               flat list of nine options would hide that half of them take a game
               off the collection's top level. */}
-          <optgroup label="Nest — it becomes part of this game">
+          <optgroup label="Part of this game">
             {CHILD_KINDS.map((k) => (
               <option key={k} value={`nest:${k}`}>
                 {KIND_LABEL[k]}
               </option>
             ))}
           </optgroup>
-          <optgroup label="Link — both stay separate games">
+          <optgroup label="Separate game, linked">
             {RELATION_TYPES.map((r) => (
               <option key={r} value={r}>
-                {r === 'requires' ? 'Requires — this needs it' : RELATION_LABEL[r]}
+                {RELATION_LABEL[r]}
               </option>
             ))}
           </optgroup>
@@ -517,9 +473,9 @@ export function AddRelatedPanel({
         </button>
       </div>
 
-      {/* Said even when it is bad news. An empty suggestion list and a game with
-          no expansions look identical, and only one of them is true. */}
-      {componentNote && <p className="muted small add-related__source">{componentNote}</p>}
+      {offers.state === 'ok' && offers.data.failed && (
+        <p className="muted small add-related__source">No suggestions right now</p>
+      )}
 
       {error != null && <ErrorBox error={error} what="Could not do that" />}
 
@@ -527,16 +483,15 @@ export function AddRelatedPanel({
 
       {chosen && resolution && (
         <Outcome
-          chosen={chosen}
           resolution={resolution}
           action={action}
           gameName={item.name}
-          alreadyLinkedAs={alreadyLinked ? RELATION_LABEL[alreadyLinked.relation] : null}
+          alreadyLinked={alreadyLinked}
           busy={busy}
           markOwned={markOwned}
           onMarkOwned={setMarkOwned}
           onCreate={() => void createNew(chosen)}
-          onNest={(from) => row && void nestExisting(row, from)}
+          onNest={() => row && void nestExisting(row)}
           onLink={() => row && void linkExisting(row)}
         />
       )}
@@ -544,26 +499,19 @@ export function AddRelatedPanel({
   );
 }
 
-/** "an accessory" / "a promo" — a sentence, not a field value. */
-function aOrAn(kind: ItemKind): string {
-  const word = KIND_LABEL[kind].toLowerCase();
-  return `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
-}
-
 /**
  * What is about to happen, said before it happens.
  *
- * Each of the four catalog answers gets its own sentence and its own button,
+ * Each of the four catalog answers gets its own button,
  * because they are four different acts wearing one gesture: creating a row,
  * doing nothing, moving an existing row in, and taking a row away from another
  * game. Only the last is destructive, and only the last asks twice.
  */
 function Outcome({
-  chosen,
   resolution,
   action,
   gameName,
-  alreadyLinkedAs,
+  alreadyLinked,
   busy,
   markOwned,
   onMarkOwned,
@@ -571,16 +519,15 @@ function Outcome({
   onNest,
   onLink,
 }: {
-  chosen: Chosen;
   resolution: Resolution;
   action: Action;
   gameName: string;
-  alreadyLinkedAs: string | null;
+  alreadyLinked: boolean;
   busy: boolean;
   markOwned: boolean;
   onMarkOwned: (next: boolean) => void;
   onCreate: () => void;
-  onNest: (from: string | null) => void;
+  onNest: () => void;
   onLink: () => void;
 }) {
   const nesting = isNest(action);
@@ -588,31 +535,16 @@ function Outcome({
   if (resolution.state === 'new') {
     return (
       <div className="add-related__outcome">
-        <p className="relation-add__note muted small">
-          <strong>“{chosen.name}”</strong> is not in the catalog
-          {chosen.source === 'lookup' && ' — and this name came from a title search, so check it reads right before adding it'}
-          .{' '}
-          {nesting ? (
-            <>
-              It will be created as {aOrAn(nestKind(action))} of <strong>{gameName}</strong>.
-            </>
-          ) : (
-            <>
-              It will be created as a game of its own and linked to{' '}
-              <strong>{gameName}</strong>.
-            </>
-          )}
-        </p>
         <label className="add-related__owned">
           <input
             type="checkbox"
             checked={markOwned}
             onChange={(e) => onMarkOwned(e.target.checked)}
           />
-          <span>We have it — record a copy as owned</span>
+          <span>We own it</span>
         </label>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={onCreate}>
-          {busy ? 'Adding…' : nesting ? 'Add it' : 'Add and link'}
+          {busy ? 'Adding…' : 'Add'}
         </button>
       </div>
     );
@@ -627,16 +559,11 @@ function Outcome({
   if (!nesting) {
     return (
       <div className="add-related__outcome">
-        <p className="relation-add__note muted small">
-          {link} is already in the catalog
-          {resolution.state === 'here' && <> — and already filed inside <strong>{gameName}</strong>, so a sideways link would say the same thing twice</>}
-          {resolution.state === 'elsewhere' && <> under <strong>{resolution.parentName}</strong></>}
-          .{' '}
-          {alreadyLinkedAs
-            ? `It is already linked — ${alreadyLinkedAs.toLowerCase()}.`
-            : 'Both stay where they are; only the link is added.'}
+        <p className="relation-add__note small">
+          {link}
+          {alreadyLinked && ': already linked.'}
         </p>
-        {!alreadyLinkedAs && (
+        {!alreadyLinked && (
           <button type="button" className="btn btn-primary" disabled={busy} onClick={onLink}>
             {busy ? 'Linking…' : 'Link them'}
           </button>
@@ -651,13 +578,7 @@ function Outcome({
   if (resolution.state === 'here') {
     return (
       <div className="add-related__outcome">
-        {/* A div around it, not the class on the paragraph itself: the outcome
-            box is a flex column, and a flex parent puts every inline child of a
-            sentence — the link, the game's name — on a line of its own. */}
-        <p className="relation-add__note muted small">
-          {link} is already filed under <strong>{gameName}</strong> as{' '}
-          {KIND_LABEL[row.kind].toLowerCase()}. Nothing to do.
-        </p>
+        <p className="relation-add__note small">{link}: already here.</p>
       </div>
     );
   }
@@ -665,18 +586,14 @@ function Outcome({
   if (resolution.state === 'root') {
     return (
       <div className="add-related__outcome">
-        <p className="relation-add__note muted small">
-          {link} is already in the catalog as a game of its own.{' '}
-          <strong>No new row is created</strong> — the existing one moves in and becomes{' '}
-          {aOrAn(nestKind(action))} of <strong>{gameName}</strong>.
-        </p>
+        <p className="relation-add__note small">{link}</p>
         <button
           type="button"
           className="btn btn-primary"
           disabled={busy}
-          onClick={() => onNest(null)}
+          onClick={onNest}
         >
-          {busy ? 'Filing…' : `File it under ${gameName}`}
+          {busy ? 'Moving…' : `Move it into ${gameName}`}
         </button>
       </div>
     );
@@ -694,14 +611,12 @@ function Outcome({
   return (
     <div className="add-related__outcome add-related__outcome--warn">
       <p className="relation-add__note small">
-        ⚠️ {link} is already in the catalog, filed under{' '}
-        <strong>{resolution.parentName}</strong>. Filing it here <strong>moves</strong> it —{' '}
-        {resolution.parentName} stops containing it, and nothing new is created.
+        {link}: currently in <strong>{resolution.parentName}</strong>.
       </p>
       <ConfirmButton
         className="btn"
         confirmLabel={busy ? 'Moving…' : `Really move it out of ${resolution.parentName}?`}
-        onConfirm={() => onNest(resolution.parentName)}
+        onConfirm={onNest}
       >
         Move it here
       </ConfirmButton>

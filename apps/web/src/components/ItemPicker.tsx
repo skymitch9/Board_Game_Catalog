@@ -175,7 +175,7 @@ export function ItemPicker({
   value,
   onPick,
   excludeId,
-  placeholder = 'Start typing a name…',
+  placeholder = 'Type a name',
   autoFocus,
   disabled,
   /** Narrow the list, e.g. to the things that can hold children. */
@@ -208,7 +208,7 @@ export function ItemPicker({
    */
   onQueryChange?: (query: string) => void;
   /**
-   * What to show instead of "Nothing in the catalog matches that."
+   * What to show instead of "No match".
    *
    * The default is a dead end stated politely. A host with somewhere to go from
    * there puts the way out here, so the message and the action are one thing
@@ -410,7 +410,7 @@ export function ItemPicker({
         aria-controls={listId}
         aria-autocomplete="list"
         value={query}
-        placeholder={names ? placeholder : failed ? 'Could not load the catalog' : 'Loading…'}
+        placeholder={names ? placeholder : failed ? "Couldn't load. Refresh the page." : 'Loading…'}
         onChange={(e) => onType(e.target.value)}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
@@ -440,9 +440,7 @@ export function ItemPicker({
           </button>
         </span>
       ) : query.trim() !== '' && names && suggestions.length === 0 ? (
-        <span className="picker__none">
-          {emptyHint ?? 'Nothing in the catalog matches that.'}
-        </span>
+        <span className="picker__none">{emptyHint ?? 'No match'}</span>
       ) : null}
 
       {open && suggestions.length > 0 && (

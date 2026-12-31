@@ -156,7 +156,7 @@ export function ItemDetailFields({
             publisher", which stops the details queue paying to find one. */}
         <Field
           label="Publisher"
-          hint={`Nobody published it? Type "${TRADITIONAL_PUBLISHER}"`}
+          hint={`None? Type "${TRADITIONAL_PUBLISHER}"`}
         >
           <input
             value={value.publisher}
@@ -172,7 +172,7 @@ export function ItemDetailFields({
       </div>
 
       <div className="row-2">
-        <Field label="Publisher URL" hint="The publisher's own site">
+        <Field label="Publisher URL">
           <input
             type="url"
             value={value.publisherUrl}
@@ -180,7 +180,7 @@ export function ItemDetailFields({
             placeholder="https://…"
           />
         </Field>
-        <Field label="BGG ID" hint="From boardgamegeek.com/boardgame/ID">
+        <Field label="BGG ID">
           <input
             type="number"
             value={value.bggId}
@@ -193,8 +193,8 @@ export function ItemDetailFields({
       <div className="row-3">
         {/* Not the publisher's site. For a pledge the campaign page is usually
             the only authoritative record the thing ever had, and an item can
-            carry both — hence two fields and two hints rather than one box. */}
-        <Field label="Campaign URL" hint="Where this pledge came from">
+            carry both — hence two fields rather than one box. */}
+        <Field label="Campaign URL">
           <input
             type="url"
             value={value.sourceUrl}
@@ -204,7 +204,7 @@ export function ItemDetailFields({
         </Field>
         {/* Free text, because the space of rulesets is open. Blank for anything
             that carries its own rules, which is every board game. */}
-        <Field label="Game system" hint="Only for books that need one">
+        <Field label="Game system">
           <input
             value={value.gameSystem}
             onChange={(e) => onChange({ gameSystem: e.target.value })}
@@ -214,7 +214,7 @@ export function ItemDetailFields({
         {/* A label, not a place in the tree. Boxes in a series stay separate
             games; the collection page folds them into one entry and offers the
             name as a filter. Typing the same name on another box joins it. */}
-        <Field label="Series" hint="The line this box belongs to">
+        <Field label="Series">
           <input
             value={value.series}
             onChange={(e) => onChange({ series: e.target.value })}
@@ -349,14 +349,7 @@ export function ItemForm({ existing, parentId, parentName, onSaved, onCancel }: 
       </Field>
 
       <div className="row-2">
-        <Field
-          label="Type"
-          hint={
-            form.kind === 'base'
-              ? 'A base game sits at the top of its own tree.'
-              : 'Filed under the game named below.'
-          }
-        >
+        <Field label="Type">
           <select
             value={form.kind}
             onChange={(e) => set('kind', e.target.value as ItemKind)}
@@ -393,13 +386,11 @@ export function ItemForm({ existing, parentId, parentName, onSaved, onCancel }: 
             value={parent}
             onPick={setParent}
             excludeId={existing?.id}
-            placeholder="Start typing a game's name…"
+            placeholder="Which game?"
           />
-          <span className="field-hint">
-            {existing && existing.parentItemId != null && parent == null
-              ? '⚠️ Clearing this leaves it filed under nothing, at the top of the collection.'
-              : 'The game this belongs to. Leave empty only for something that genuinely belongs to no game.'}
-          </span>
+          {existing?.parentItemId != null && parent == null && (
+            <span className="field-hint">No game chosen</span>
+          )}
         </div>
       )}
 

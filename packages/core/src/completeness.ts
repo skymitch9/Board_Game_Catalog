@@ -346,7 +346,7 @@ function statusFor(
     return {
       ...base,
       state: 'held',
-      note: component.manualNote?.trim() || 'Marked as owned by hand — no separate catalog row.',
+      note: component.manualNote?.trim() || 'Marked by hand',
     };
   }
 
@@ -361,8 +361,8 @@ function statusFor(
       matchedItemId: byId.itemId,
       matchedName: byId.name,
       note: byId.wanted
-        ? 'Already on your wishlist.'
-        : 'In your catalog, but no copy is recorded against it.',
+        ? 'On your wishlist'
+        : 'No copy recorded',
     };
   }
 
@@ -386,7 +386,7 @@ function statusFor(
       state: 'uncertain',
       matchedItemId: byName.itemId,
       matchedName: byName.name,
-      note: `Possibly “${byName.name}”, matched on name alone — counted as missing until a BoardGameGeek id says otherwise.`,
+      note: `Maybe “${byName.name}”`,
     };
   }
 

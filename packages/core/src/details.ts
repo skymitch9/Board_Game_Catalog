@@ -382,3 +382,6 @@ export interface InheritedDetail {
   fromItemId: number;
   fromName: string;
 }
+
+/** Roughly what one paid details lookup costs, in cents. */
+export const ENRICH_CENTS_EACH = { low: 2, high: 6 };

@@ -228,7 +228,7 @@ export function CollectionPage({ me, filters }: { me: MeResponse; filters: Colle
           className="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search games, expansions, publishers, designers…"
+          placeholder="Search…"
           aria-label="Search"
         />
         <div className="filter-row">
@@ -334,19 +334,11 @@ export function CollectionPage({ me, filters }: { me: MeResponse; filters: Colle
         </div>
       </div>
 
-      {items.state === 'loading' && <Spinner label="Loading collection…" />}
+      {items.state === 'loading' && <Spinner />}
       {items.state === 'error' && <ErrorBox error={items.error} what="Could not load the collection" />}
 
       {items.state === 'ok' && items.data.entries.length === 0 && (
-        <EmptyState title={filtersActive ? 'Nothing matches' : 'The catalog is empty'}>
-          {/* The `canEdit` arm used to carry first-run advice ("start with a
-              base game…"); cut 2026-09-07, audit item 136. */}
-          {filtersActive ? (
-            <p className="muted">Try loosening the filters.</p>
-          ) : (
-            <p className="muted">Nothing has been added yet.</p>
-          )}
-        </EmptyState>
+        <EmptyState title={filtersActive ? 'Nothing matches' : 'The catalog is empty'} />
       )}
 
       {items.state === 'ok' && items.data.entries.length > 0 && (
@@ -362,21 +354,8 @@ export function CollectionPage({ me, filters }: { me: MeResponse; filters: Colle
             position="top"
           />
           <p className="result-count muted">
-            {/* The count is every match, not the page. Saying "25 games" while
-                paging through 107 would read as a filter nobody applied.
-
-                Both numbers when they differ, because the difference is the
-                whole feature: "104 entries · 114 games" says plainly that ten
-                cards are standing in for more than one line each. */}
-            {items.data.total} {items.data.total === 1 ? 'entry' : 'entries'}
-            {items.data.totalRoots !== items.data.total &&
-              ` · ${items.data.totalRoots} game${items.data.totalRoots === 1 ? '' : 's'}`}
-            {filtersActive && ' matching'}
-            {items.data.pageCount > 1 &&
-              ` · page ${items.data.page} of ${items.data.pageCount}`}
-            {/* The two export links used to hang off the end of this line. They
-                are on `/export` now — a backup is not a fact about which page of
-                the collection you are looking at. */}
+            {/* Every match, not the page; the pager beside it counts cards. */}
+            {items.data.totalRoots} game{items.data.totalRoots === 1 ? '' : 's'}
           </p>
           <div className="item-list">
             {items.data.entries.map((entry) =>

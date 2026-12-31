@@ -41,10 +41,6 @@ export function CopyHistory({ itemId }: { itemId: number }) {
           <HistoryRow key={e.id} event={e} />
         ))}
       </ul>
-      <p className="muted small">
-        Every status change is recorded here and nothing can remove it — including
-        deleting the copy, or the game.
-      </p>
     </section>
   );
 }
@@ -86,7 +82,7 @@ function HistoryRow({ event }: { event: CopyEvent }) {
       {/* The copy is gone but the event is not — see migration 0029's SET NULL.
           Saying so is what stops the row reading as a bug. */}
       {event.copyId == null && (
-        <span className="muted small">that copy has since been removed from the catalog</span>
+        <span className="muted small">copy deleted</span>
       )}
     </li>
   );

@@ -3,6 +3,8 @@ import type { DetailsRun, MeResponse } from '@bgc/core';
 import { api, type NeedsDetails } from '../api';
 import { useAsync, useInterval } from '../hooks';
 import { ErrorBox, Spinner } from '../components/ui';
+import { needsRole } from '../lib/errors';
+import { KEEP_PAGE_OPEN, formatCents, priceRange, savedFailure } from '../lib/web-search';
 import { Link } from '../router';
 
 /**
@@ -78,8 +80,7 @@ export function DetailsQueuePage({ me }: { me: MeResponse }) {
   }, []);
 
   // The outcome of anything that ran before this page was opened — including a
-  // run started in a tab that has since been closed. This is what makes
-  // navigating away safe rather than merely survivable.
+  // run started in a tab that has since been closed.
   useEffect(() => {
     void loadRuns();
   }, [loadRuns]);
@@ -164,9 +165,9 @@ export function DetailsQueuePage({ me }: { me: MeResponse }) {
 
   const canRun = me.capabilities.includes('runResearch');
   if (!canRun) {
-    return <p className="muted">Only owners can look up game details.</p>;
+    return <p className="muted">{needsRole('runResearch')}</p>;
   }
-  if (state.state === 'loading') return <Spinner label="Finding games with blanks..." />;
+  if (state.state === 'loading') return <Spinner />;
   if (state.state === 'error') {
     return <ErrorBox error={state.error} what="Could not load the list" />;
   }
@@ -182,35 +183,6 @@ export function DetailsQueuePage({ me }: { me: MeResponse }) {
       <header className="page-head">
         <div>
           <h1>Fill in missing details</h1>
-          {/* ⚠️ TRIMMED 2026-08-17 on the owner's estate-wide order ("Let's trim
-              text like this all over each of the sites. Only keep what's
-              mandatory and keep all the text short and useful"), following
-              catalog-platform 204fb9d. "Scanning gives a name and little else"
-              was the setup and went; "fills only the blanks — anything already
-              recorded is left alone" is a WRITE-CONSENT promise and stays. */}
-          <p className="subtitle">
-            Looks each game up on the web and fills only the blanks — anything already
-            recorded is left alone.
-          </p>
-          {/* "Only games are listed. Anything filed under one takes its
-              publisher from the game…" stood here until 2026-09-07 (audit item
-              138). It was the FIRST of three copies of the same fact — the
-              others were `ItemPage.tsx` :891 and :900 — and the audit cut this
-              one and :900, leaving the shortened :891 as the single home. The
-              reason it was ever written down: the queue went from 694 rows to
-              78 when children stopped being asked, and a page that quietly
-              dropped 616 games looks broken. */}
-          {/* This paragraph used to promise that closing the tab cost nothing.
-              It was not true: the server got about thirty seconds to finish
-              after answering, and half of these lookups take longer, so they
-              were killed without a word. Saying less, and saying it accurately,
-              is worth more than the reassurance was. */}
-          <p className="muted small">
-            Each lookup takes twenty seconds to a minute and this page waits for it.
-            Every outcome is written down as it happens, so a lookup interrupted by a
-            closed tab or a locked phone usually still lands — but leaving the page
-            open is the sure thing.
-          </p>
         </div>
         <Link to="/" className="btn btn-quiet">Collection</Link>
       </header>
@@ -234,8 +206,8 @@ export function DetailsQueuePage({ me }: { me: MeResponse }) {
               : outstanding.length === 0
                 ? items.length === 0
                   ? 'All done'
-                  : 'Every one already asked'
-                : `Fill in ${outstanding.length} game${outstanding.length === 1 ? '' : 's'}`}
+                  : 'All asked'
+                : `Fill in ${outstanding.length} game${outstanding.length === 1 ? '' : 's'} (${priceRange(outstanding.length, cents)})`}
           </button>
           {running && !stopping && (
             <button type="button" className="btn btn-quiet" onClick={() => setStopping(true)}>
@@ -245,26 +217,14 @@ export function DetailsQueuePage({ me }: { me: MeResponse }) {
           <button type="button" className="btn btn-quiet" onClick={refresh} disabled={running}>
             Refresh list
           </button>
-          <span className="muted small">
-            {outstanding.length > 0 && (
-              <>
-                About {formatCents(outstanding.length * cents.low)}–
-                {formatCents(outstanding.length * cents.high)} for the lot.
-              </>
-            )}
-            {spentCents > 0 && <> Spent so far: {formatCents(spentCents)}.</>}
-          </span>
+          {spentCents > 0 && <span className="muted small">Spent {formatCents(spentCents)}</span>}
         </div>
 
-        {items.length === 0 ? (
-          // Still reachable by URL once the nav stops offering the link, so the
-          // empty case has to say why it is empty rather than show a bare card.
-          <p className="muted">
-            Every game has a publisher, a year, a player count and a description, and
-            everything filed under one reads its publisher from the game. Nothing to
-            fill in.
-          </p>
-        ) : (
+        {/* Only for a search THIS page is holding open: one left over from
+            another tab, or the hourly sweep's, does not need this page. */}
+        {(running || inFlight.size > 0) && <p role="status">{KEEP_PAGE_OPEN}</p>}
+
+        {items.length > 0 && (
           <ul className="candidate-list">
             {items.map((item) => (
               <QueueRow
@@ -273,6 +233,7 @@ export function DetailsQueuePage({ me }: { me: MeResponse }) {
                 run={runs[item.id]}
                 pending={inFlight.has(item.id)}
                 busy={running}
+                price={priceRange(1, cents)}
                 onFill={() => void start(item.id)}
                 onRetry={() => retry(item.id)}
               />
@@ -296,6 +257,7 @@ function QueueRow({
   run,
   pending,
   busy,
+  price,
   onFill,
   onRetry,
 }: {
@@ -304,6 +266,8 @@ function QueueRow({
   /** This row's POST is still open. There is no run row to show yet. */
   pending: boolean;
   busy: boolean;
+  /** What pressing this row's button costs. */
+  price: string;
   onFill: () => void;
   onRetry: () => void;
 }) {
@@ -321,7 +285,7 @@ function QueueRow({
         </strong>
         <span className="muted small">missing: {item.missing.join(', ')}</span>
 
-        {active && <span className="muted small">Looking it up on the web…</span>}
+        {active && <span className="muted small">Looking…</span>}
 
         {run?.status === 'done' && (
           <span className="muted small">
@@ -332,7 +296,9 @@ function QueueRow({
         )}
 
         {failed && (
-          <span className="muted small">{run?.errorMessage ?? 'The lookup failed.'}</span>
+          <span className="muted small">
+            {savedFailure(run?.errorMessage, 'Lookup failed. Try again.')}
+          </span>
         )}
       </div>
 
@@ -345,7 +311,7 @@ function QueueRow({
           disabled={busy}
           onClick={onFill}
         >
-          Fill this one
+          Fill this one ({price})
         </button>
       )}
 
@@ -360,13 +326,9 @@ function QueueRow({
           disabled={busy}
           onClick={onRetry}
         >
-          {failed ? 'Try again' : 'Look again'}
+          {failed ? 'Try again' : 'Look again'} ({price})
         </button>
       )}
     </li>
   );
-}
-
-function formatCents(cents: number): string {
-  return cents < 100 ? `${Math.round(cents)}¢` : `$${(cents / 100).toFixed(2)}`;
 }

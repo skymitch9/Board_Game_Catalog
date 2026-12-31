@@ -65,8 +65,7 @@ function FamilyRow({ family }: { family: FamilyScore }) {
       <Stars rating={family.score} />
       <span className="rating-score">{family.score.toFixed(1)}</span>
       <span className="muted">
-        across {family.rated} rated of {family.members} in the family
-        {!family.hasBase && ' — no base game among them'}
+        {family.rated} of {family.members} rated
       </span>
     </p>
   );
@@ -163,7 +162,7 @@ export function Ratings({
           />
           <div className="form-actions">
             <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>
-              {busy ? 'Saving…' : mine ? 'Update my rating' : 'Save my rating'}
+              {busy ? 'Saving…' : 'Save'}
             </button>
             {mine && (
               <button type="button" className="btn btn-quiet" onClick={clear} disabled={busy}>
@@ -188,7 +187,7 @@ export function Ratings({
         </ul>
       )}
 
-      {ratings.length === 0 && !canRate && <p className="muted">Nobody has rated this yet.</p>}
+      {ratings.length === 0 && !canRate && <p className="muted">No ratings</p>}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   type ComponentStatus,
   type CompletenessSection,
@@ -44,7 +44,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
     return (
       <section className="card">
         <h2>What else exists</h2>
-        <Spinner label="Checking what we know…" />
+        <Spinner />
       </section>
     );
   }
@@ -52,7 +52,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
     return (
       <section className="card">
         <h2>What else exists</h2>
-        <ErrorBox error={report.error} what="Could not work out what is missing" />
+        <ErrorBox error={report.error} what="Couldn't load this list" />
       </section>
     );
   }
@@ -69,10 +69,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
       </div>
 
       {data.state === 'not_on_bgg' && (
-        <p className="muted">
-          Not matched to BGG — nothing to compare against.
-          {canEdit && ' Add a BoardGameGeek ID on the edit screen and this can answer.'}
-        </p>
+        <p className="muted">No BGG ID set.</p>
       )}
 
       {data.state === 'never_checked' && (
@@ -80,11 +77,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
       )}
 
       {data.state === 'not_found' && (
-        <p className="muted">
-          <strong>No data.</strong> BoardGameGeek returned nothing for id {data.bggId} —
-          the entry has probably been merged or removed. Checked{' '}
-          {formatWhen(data.checkedAt)}.
-        </p>
+        <p className="muted">BoardGameGeek has no game {data.bggId}.</p>
       )}
 
       {data.state === 'checked' && (
@@ -107,17 +100,14 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
           {/* "Nothing exists" and "everything that exists is a promo" are
               different facts, and Terraria is the second one: both its official
               expansions are promo packs, so both sections are empty while the
-              disclosure below holds two rows. Saying "lists nothing official"
+              disclosure below holds two rows. Saying "nothing else exists"
               there would be a plain untruth about data on the same screen — so
               the second case says nothing at all now (audit item 126, cut
               2026-09-07: the set-aside section carries its own heading). */}
           {data.expansions.total === 0 &&
             data.accessories.total === 0 &&
             data.collectibles.total + data.nonEnglish.total === 0 && (
-              <p className="muted">
-                BoardGameGeek lists nothing official for this game — no expansions, no
-                accessories. Nothing to chase.
-              </p>
+              <p className="muted">Nothing else exists.</p>
             )}
 
           {/* First of the three, because it is the only one whose contents are
@@ -126,12 +116,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
           <Aside
             group={data.manual}
             id={`manual-${data.itemId}`}
-            summary={(n) => (
-              <>
-                {n} marked as owned by hand{n === 1 ? '' : ''} — no separate catalog row
-              </>
-            )}
-            explanation="You said you have these, so they count towards the figures above. Use Undo on any row to hand it back to the ordinary rules."
+            label="marked by hand"
             gameId={data.itemId}
             canEdit={canEdit}
             onChanged={refresh}
@@ -140,13 +125,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
           <Aside
             group={data.collectibles}
             id={`collectibles-${data.itemId}`}
-            summary={(n) => (
-              <>
-                {n} promo{n === 1 ? '' : 's'} &amp; collectible{n === 1 ? '' : 's'} — promo
-                cards, convention exclusives, vinyl figures
-              </>
-            )}
-            explanation="Official, but one-offs rather than things you can go and buy, so none of these count towards the figures above. Sorted out by name, which is a rough cut — if something real is hiding in here, that is why."
+            label={data.collectibles.total === 1 ? 'promo' : 'promos'}
             gameId={data.itemId}
             canEdit={canEdit}
             onChanged={refresh}
@@ -155,12 +134,7 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
           <Aside
             group={data.nonEnglish}
             id={`non-english-${data.itemId}`}
-            summary={(n) => (
-              <>
-                {n} {n === 1 ? 'edition' : 'editions'} in another language
-              </>
-            )}
-            explanation="German, Dutch, Polish, Japanese and the like — real products, but not ones you could read, so they do not count towards the figures above. Sorted out by name: if something English is hiding in here, that is why."
+            label={data.nonEnglish.total === 1 ? 'other language' : 'other languages'}
             gameId={data.itemId}
             canEdit={canEdit}
             onChanged={refresh}
@@ -169,31 +143,13 @@ export function Completeness({ item, canEdit }: { item: ItemDetail; canEdit: boo
           <Aside
             group={data.thirdParty}
             id={`third-party-${data.itemId}`}
-            summary={(n) => (
-              <>
-                {n} third-party {n === 1 ? 'item' : 'items'} — inserts, upgrades, sleeves
-              </>
-            )}
-            explanation="Made by someone other than this game’s publisher, so none of these count towards the figures above."
+            label="third-party"
             gameId={data.itemId}
             canEdit={canEdit}
             onChanged={refresh}
           />
 
-          <p className="completeness__footnote">
-            Checked {formatWhen(data.checkedAt)}. Official components you could still buy
-            and read only — promos, collectibles, other-language editions and anything a
-            different publisher made are counted separately.
-            {data.unclassified > 0 && (
-              <>
-                {' '}
-                {data.unclassified} not yet classified, and counted in neither figure.
-              </>
-            )}
-            {data.stale > 0 && (
-              <> {data.stale} no longer listed by BoardGameGeek, kept rather than deleted.</>
-            )}
-          </p>
+          <p className="completeness__footnote">Checked {formatWhen(data.checkedAt)}</p>
         </>
       )}
     </section>
@@ -287,7 +243,7 @@ function Section({
           proof, and inflating the figure is the one failure that costs money
           silently. Saying it out loud also points at the fix: set the id. */}
       {section.uncertain > 0 && (
-        <span className="muted"> · {section.uncertain} possibly already yours</span>
+        <span className="muted"> · {section.uncertain} maybe yours</span>
       )}
     </>
   );
@@ -437,7 +393,7 @@ function ManualHave({
       await api.setComponentManual(
         component.id,
         state,
-        state === 'have' ? 'Came bundled — no separate row.' : null,
+        state === 'have' ? 'Came bundled' : null,
       );
       onChanged();
     } catch (err) {
@@ -486,7 +442,7 @@ function ManualHave({
  * correct.
  *
  * The loop visibly closes, differently for each. A **wanted** row comes back as
- * `uncertain` reading "Already on your wishlist" and is *still counted as
+ * `uncertain` reading "On your wishlist" and is *still counted as
  * missing*, because it still is. An **owned** row comes back `held`: it counts
  * towards the figure, both buttons disappear, and an `owned` badge replaces
  * them.
@@ -584,8 +540,7 @@ function AddComponent({
 function Aside({
   group,
   id,
-  summary,
-  explanation,
+  label,
   gameId,
   canEdit,
   onChanged,
@@ -593,10 +548,8 @@ function Aside({
   group: GameCompleteness['thirdParty'];
   /** Unique per group per game — two of these share a page. */
   id: string;
-  /** The header line, given the count so it can say "1 item" or "7 items". */
-  summary: (total: number) => ReactNode;
-  /** Why these do not count, said inside rather than on the header. */
-  explanation: string;
+  /** What the group is, after its count: "7 promos". */
+  label: string;
   gameId: number;
   canEdit: boolean;
   onChanged: () => void;
@@ -617,26 +570,23 @@ function Aside({
           ▸
         </span>
         <span>
-          {summary(group.total)}
+          {group.total} {label}
           {group.held > 0 && ` · you have ${group.held}`}
         </span>
       </button>
       <div id={id} hidden={!open}>
         {open && (
-          <>
-            <p className="completeness__note completeness__note--block">{explanation}</p>
-            <ul className="completeness__list">
-              {group.components.map((c) => (
-                <MissingRow
-                  key={c.id}
-                  component={c}
-                  gameId={gameId}
-                  canEdit={canEdit}
-                  onChanged={onChanged}
-                />
-              ))}
-            </ul>
-          </>
+          <ul className="completeness__list">
+            {group.components.map((c) => (
+              <MissingRow
+                key={c.id}
+                component={c}
+                gameId={gameId}
+                canEdit={canEdit}
+                onChanged={onChanged}
+              />
+            ))}
+          </ul>
         )}
       </div>
     </>
@@ -680,7 +630,7 @@ function CheckNow({
       <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => void run()}>
         {busy ? 'Asking…' : state === 'never_checked' ? 'Check now' : 'Re-check'}
       </button>
-      {error != null && <ErrorBox error={error} what="Could not ask BoardGameGeek" />}
+      {error != null && <ErrorBox error={error} what="BoardGameGeek didn't answer" />}
     </>
   );
 }

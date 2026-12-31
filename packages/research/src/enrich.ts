@@ -231,17 +231,14 @@ Leave anything you cannot confirm as null.`,
 
   const message = await stream.finalMessage().catch((err: unknown) => {
     if (isAbort(err)) {
-      throw new ResearchError(
-        `The lookup was still searching after ${Math.round(ENRICH_TIMEOUT_MS / 1000)}s and was stopped. Try again.`,
-        504,
-      );
+      throw new ResearchError('Took too long. Try again.', 504);
     }
     throw err;
   });
 
   assertSearchBudgetLeft(
     message,
-    'The lookup used its whole search budget without finishing. Try again.',
+    'Took too long. Try again.',
   );
 
   return { fields: parseStructured<EnrichedFields>(message), usage: usageOf(message) };
@@ -302,5 +299,5 @@ export function fieldsToFill(
   return patch;
 }
 
-/** Roughly what one of these costs, for showing before a bulk run. */
-export const ENRICH_CENTS_EACH = { low: 2, high: 6 };
+// In core so the web app can print it on the button that spends it.
+export { ENRICH_CENTS_EACH } from '@bgc/core';

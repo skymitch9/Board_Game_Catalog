@@ -183,9 +183,7 @@ function ChildRow({ node, depth }: { node: ItemNode; depth: number }) {
           }
         >
           {summary.duplicated && (
-            <span className="dupe-flag" title="More than one">
-              ×{ownedCount(node.copies)}
-            </span>
+            <span className="dupe-flag">×{ownedCount(node.copies)}</span>
           )}
           {allDigital(node.copies) && <DigitalTag />}
           {status?.text}
@@ -257,16 +255,16 @@ export function ItemCard({ node, activeGroup }: { node: ItemNode; activeGroup?: 
               An *accessory* is the exception, and the badge used to get it
               wrong: a gaming table with nineteen components under it, or a set
               of system-agnostic terrain tiles, belongs to no game and is a
-              complete record standing on its own. Calling those "not filed
-              yet" reads as though the catalog is broken. It still says so when
+              complete record standing on its own. Calling those "no game
+              set" reads as though the catalog is broken. It still says so when
               the accessory names a parent it is waiting for, because then it
               really is waiting. */}
           {node.parentItemId == null && node.kind !== 'base' &&
             (BELONGS_TO_A_GAME.has(node.kind) || node.pendingParentName) && (
               <Badge tone="wanted">
                 {node.pendingParentName
-                  ? `${KIND_LABEL[node.kind]}, waiting for ${node.pendingParentName}`
-                  : `${KIND_LABEL[node.kind]}, not filed yet`}
+                  ? `waiting for ${node.pendingParentName}`
+                  : 'no game set'}
               </Badge>
             )}
           {/* "Owned" is not worth a badge: it is what being in the collection
@@ -288,9 +286,9 @@ export function ItemCard({ node, activeGroup }: { node: ItemNode; activeGroup?: 
           screen reader can offer twice. It wears the badge the series used to
           wear, so the row gains a destination and no new furniture.
 
-          The whole row of eleven is one press away — the same destination
-          "Show these on their own" reaches from the group card, which is why
-          this is a filter and not a scroll. */}
+          The whole row of eleven is one press away — the same destination the
+          group card's header opens, which is why this is a filter and not a
+          scroll. */}
       {family && (
         <p className="row-family">
           <Link
@@ -327,7 +325,7 @@ export function ItemCard({ node, activeGroup }: { node: ItemNode; activeGroup?: 
       )}
 
       {stats.duplicates.length > 0 && (
-        <div className="dupe-strip" title="You hold more than one of these">
+        <div className="dupe-strip">
           {stats.duplicates.map((d) => (
             <span key={d.id}>
               {d.count} × {d.name}
@@ -369,7 +367,7 @@ export function ItemCard({ node, activeGroup }: { node: ItemNode; activeGroup?: 
         {stats.wanted > 0 && <span>{stats.wanted} wanted</span>}
         {stats.preordered > 0 && <span>{stats.preordered} on the way</span>}
         <Link to={`/items/new?parent=${node.id}`} className="foot-action">
-          + Add to this game
+          + Add
         </Link>
       </footer>
     </article>
@@ -463,9 +461,6 @@ export function GroupCard({ group, onOpen }: { group: CollectionGroup; onOpen: (
         {group.owned > 0 && <span>{group.owned} owned</span>}
         {group.wanted > 0 && <span>{group.wanted} wanted</span>}
         {group.preordered > 0 && <span>{group.preordered} on the way</span>}
-        <button type="button" className="foot-action linklike" onClick={onOpen}>
-          Show these on their own
-        </button>
       </footer>
     </article>
   );

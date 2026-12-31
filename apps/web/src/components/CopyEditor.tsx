@@ -146,7 +146,7 @@ export function CopyForm({
       {error ? <ErrorBox error={error} what="Could not save this copy" /> : null}
 
       <div className="row-3">
-        <Field label="How many" hint="Identical copies">
+        <Field label="How many">
           <input
             type="number"
             min="1"
@@ -200,7 +200,7 @@ export function CopyForm({
           not stop the owner recording that the game is gone. */}
       {form.status === DISPOSED_STATUS && (
         <fieldset className="copy-disposal">
-          <legend>What happened to it</legend>
+          <legend>Where it went</legend>
 
           <div className="row-3">
             <Field label="Reason">
@@ -216,10 +216,7 @@ export function CopyForm({
               </select>
             </Field>
 
-            <Field
-              label={form.disposal === 'sold' ? 'Sold to' : 'Given to'}
-              hint="Optional"
-            >
+            <Field label={form.disposal === 'sold' ? 'Sold to' : 'Given to'}>
               <input
                 value={form.counterpart}
                 onChange={(e) => set('counterpart', e.target.value)}
@@ -227,7 +224,7 @@ export function CopyForm({
               />
             </Field>
 
-            <Field label="For" hint="Optional, e.g. 25">
+            <Field label="Price">
               <input
                 inputMode="decimal"
                 value={form.price}
@@ -237,16 +234,13 @@ export function CopyForm({
             </Field>
           </div>
 
-          <Field label="Note" hint="Kept on the history entry, not on the copy">
+          <Field label="Note" hint="Permanent: can't be edited or deleted later.">
             <input
               value={form.disposalNote}
               onChange={(e) => set('disposalNote', e.target.value)}
             />
           </Field>
 
-          <p className="muted small">
-            Stops counting as held. Recorded permanently in history.
-          </p>
         </fieldset>
       )}
 
@@ -270,8 +264,9 @@ export function CopyForm({
       </div>
 
       <div className="row-2">
-        <Field label="Completeness" hint="Missing pieces, damage…">
+        <Field label="Completeness">
           <input
+            placeholder="Missing pieces, damage…"
             value={form.completenessNotes}
             onChange={(e) => set('completenessNotes', e.target.value)}
           />
