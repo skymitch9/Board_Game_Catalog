@@ -25,6 +25,7 @@ file.** What is open, in full:
 | 🧑 **TWO** rows still open in ***What still wants a person***, the first section below — the Dice Throne playmat count and the HELLDIVERS 2 rename (that last one waits on a pledge, not on anyone here). ⚠️ **That table was a `###` inside the 2026-08-09 RECORD container until 2026-09-06; it is now the first section of this file**. ✅ **Two rows closed on 2026-09-07 and both moved WHOLE to [`DONE.md`](DONE.md):** the accessory-implies-the-game sweep (all six shortlisted products verified false positives, zero D1 writes, agent `W19-ACC-FIX`), and the **two Here to Slay duplicate expansion pairs** it left behind — verified as one product held twice and dropped (agent `W20-DEDUPE`): **294** and **295**, the Kickstarter rows, kept and given the BGG ids; **862** and **863** deleted with their duplicate `owned` copies. Rollback SQL is in the `DONE.md` entry | owner |
 | ⏭️ **Audit finding 15** — a one-line reword in `apps/worker/.dev.vars.example`; agents may not open `.dev.vars*` files | anyone with the file open |
 | 📋 **KI-8, KI-9, KI-10** — three tolerated defects, each with the number that would change it | see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) |
+| 🚢 **The 2026-12-31 text cut** is built on `feat/text-cut`, **not deployed**: both sites in one sitting, no migration. The bugs it turned up are in the section *Found by the text cut* below | conductor |
 | 🧑 **One eyeball of the "On the way" section** on <https://boardgames.heygabi.ai/wishlist>, shipped 2026-11-04 (`dbc60d49` + hotfix `b17ac0c7`; the whole entry is in [`DONE.md`](DONE.md)). Open the shut *On the way · 123 copies across 27 pledges* row, open a pledge, and press **It arrived** on one that really has — nobody has pressed it on real data. Phone width unmeasured | owner |
 
 **No owner DECISION is outstanding.** ✅ The 2026-08 code audit is closed:
@@ -44,6 +45,27 @@ rule going forward: this paragraph is EDITED, never appended to.** A second
 status paragraph is the bug, not the fix.
 
 ---
+
+
+## Found by the text cut (2026-12-31) — bugs listed, not fixed
+
+Text was the job, so behaviour was left alone. Each was read in the code; the
+ones marked *seen* were also seen in a local preview.
+
+| What is wrong | Where |
+|---|---|
+| Quick add refuses every type except Base game: there is no "which game" field | `components/QuickAdd.tsx` |
+| Scan review: a typed name does nothing until its button is pressed, and Add skips the row silently | `pages/ScanJobsPage.tsx` |
+| "Clear lookups" and "Clear all lookups" do the same thing | `pages/PeoplePage.tsx`, `routes/cache.ts` |
+| The backup file leaves out `item_relation`, `item_alias`, the bundled marks, scan jobs and people. When the first two are in, cut the sentence on Export (decision 20) | `routes/export.ts` |
+| Nothing works out a price for the barcode web search or for photo reading, both paid. No button claims one | `packages/research` |
+| "Photograph the box instead" is offered to contributors, who cannot scan photos | `components/BarcodeQueue.tsx` |
+| A code whose lookup failed is not asked again in the same sitting, though the server allows it | `components/BarcodeQueue.tsx` |
+| A picked photo with nothing readable in it shows no message | `components/ScanPanel.tsx` (`PhotoFallback`) |
+| An empty rating star is drawn as a speech bubble: `.star.empty` picks up the `.empty` card (*seen*) | `components/Ratings.tsx`, `styles.css` |
+| The Barcode tab is cut off at 390 px on Add games (*seen*) | `styles.css` `.scan-mode` |
+| Somebody whose access was removed gets no sign-out button on a fresh load (*seen*) | `App.tsx` |
+| The lookup card on a game page still shows when only optional details are blank (*seen*) | `pages/ItemPage.tsx` |
 
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie-games]` (record: [`access/second-instance.md`](access/second-instance.md), top section)
 
