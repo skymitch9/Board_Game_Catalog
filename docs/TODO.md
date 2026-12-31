@@ -126,7 +126,6 @@ ones marked *seen* were also seen in a local preview.
 
 | What is wrong | Where |
 |---|---|
-| Quick add refuses every type except Base game: there is no "which game" field | `components/QuickAdd.tsx` |
 | Scan review: a typed name does nothing until its button is pressed, and Add skips the row silently | `pages/ScanJobsPage.tsx` |
 | "Clear lookups" and "Clear all lookups" do the same thing | `pages/PeoplePage.tsx`, `routes/cache.ts` |
 | The backup file leaves out `item_relation`, `item_alias`, the bundled marks, scan jobs and people. When the first two are in, cut the sentence on Export (decision 20) | `routes/export.ts` |

@@ -45,6 +45,12 @@
 
 ---
 
+## ✅ 2026-12-31 15:35 Phoenix — quick add records every type (moved from the text-cut bug list)
+
+Owner: "Yes" to fixing the three bugs picked from the text cut. Quick add offered every type but never asked which game, so the server refused all but Base game. It now shows "Part of" for those types and keeps the game between saves. A game that is not in the catalog cannot be named here: add it first. Pinned by `apps/web/test/quick-add-parent.test.ts`.
+- **Deployed** from `9498fd4`: main `bdaf80cf`, bamie-games `76b88613`.
+- **Checked:** two saves in a local preview with made-up data; on the live main site the box finds real games. Nothing was saved live.
+
 ## ✅ 2026-12-31 15:21 Phoenix — text cut live on both board game sites (moved from TODO)
 
 Owner: "Gut all of it unless it's 100% needed for a weird situation", then "All your picks" to the 22 exceptions.
