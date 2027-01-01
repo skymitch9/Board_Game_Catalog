@@ -48,6 +48,7 @@ status paragraph is the bug, not the fix.
 
 ## ☐ 2026-12-08 — leftovers from provisioning Jamie's `[env.bamie-games]` (record: [`access/second-instance.md`](access/second-instance.md), top section)
 
+- ☐ 🧑 **Jamie's catalog has 0 games** (measured 2026-12-31). One barcode scan from 2026-12-11 is still waiting for a yes: *Zombies!!!*, at `/scan-jobs`.
 - ⏸️ **ON HOLD (owner, 2026-12-08 ~22:3x, relayed verbatim by the GABI session: *"hold off on game upc"*)** — no email, no lookup route until he says. ~~☐~~ **GameUPC has NO production key on EITHER instance** — measured 2026-12-08 20:4x: `wrangler secret list` on
   main shows no `GAMEUPC_API_KEY` (names: ANTHROPIC_API_KEY, BGG_API_TOKEN, ESTATE_APP_TOKEN_GAMES,
   INDEX_PUSH_TOKEN, OWNER_EMAILS), so `gameUpcConfig()` resolves BOTH to GameUPC's public `test` stage with the
